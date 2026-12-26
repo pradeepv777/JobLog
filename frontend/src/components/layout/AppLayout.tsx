@@ -44,6 +44,7 @@ export const AppLayout: React.FC = () => {
 
   return (
     <div className={`app-layout ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <div key={location.pathname} className="route-progress-bar" aria-hidden="true" />
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
