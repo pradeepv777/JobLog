@@ -231,18 +231,18 @@ export const ApplicationsPage: React.FC = () => {
         }}
       >
         <div>
-          <div style={{ fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-subtle)', marginBottom: '0.25rem' }}>
-            APPLICATION WORKSPACE
+          <div className="page-eyebrow-mobile" style={{ fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-subtle)', marginBottom: '0.25rem' }}>
+            WORKSPACE / PIPELINE
           </div>
           <h2 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.03em' }}>
-            Job applications
+            Applications
           </h2>
           <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-            Track opportunities from first application to final decision.
+            Manage, filter, sort, and update every role in your pipeline.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+        <div className="mobile-applications-controls" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
           <select
             id="applications-currency"
             name="currency"
@@ -266,7 +266,7 @@ export const ApplicationsPage: React.FC = () => {
             onClick={() => setViewMode('table')}
           >
             <Table2 size={15} />
-            <span>Table</span>
+            <span>List</span>
           </button>
           <button
             type="button"

@@ -241,3 +241,34 @@ def test_config_rejects_disallowed_jwt_algorithm():
             ALGORITHM="none",
             ACCESS_TOKEN_EXPIRE_MINUTES=30,
         )
+
+
+def test_delete_account_removes_user_and_data(client, auth_headers):
+    app_resp = client.post(
+        "/applications",
+        json={"company": "DeleteCo", "role": "Engineer", "salary": 100000, "status": "Applied"},
+        headers=auth_headers,
+    )
+    assert app_resp.status_code == 201
+    app_id = app_resp.json()["id"]
+
+    iv_resp = client.post(
+        "/interviews",
+        json={
+            "application_id": app_id,
+            "round": "Phone Screen",
+            "date": "2027-01-10",
+            "time": "10:00:00",
+            "interviewer": "Alex",
+            "notes": "Initial call",
+            "result": "Scheduled",
+        },
+        headers=auth_headers,
+    )
+    assert iv_resp.status_code == 201
+
+    del_resp = client.delete("/auth/account", headers=auth_headers)
+    assert del_resp.status_code == 204
+
+    me_resp = client.get("/auth/me", headers=auth_headers)
+    assert me_resp.status_code == 401

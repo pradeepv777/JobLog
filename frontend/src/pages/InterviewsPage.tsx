@@ -88,6 +88,13 @@ export const InterviewsPage: React.FC = () => {
   const scheduledInterviews = interviews.filter((i) => i.result === 'Scheduled');
   const completedInterviews = interviews.filter((i) => i.result === 'Completed');
   const cancelledInterviews = interviews.filter((i) => i.result === 'Cancelled');
+  const pastInterviews = interviews.filter((i) => i.result !== 'Scheduled');
+
+  const formatDateTile = (isoDate: string) => {
+    const [y, m, d] = isoDate.split('-');
+    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    return { month: months[Math.max(0, Number(m) - 1)] || '', day: d || '', year: y || '' };
+  };
 
   const displayedInterviews =
     activeTab === 'scheduled'
@@ -111,19 +118,20 @@ export const InterviewsPage: React.FC = () => {
         }}
       >
         <div>
-          <div style={{ fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-subtle)', marginBottom: '0.25rem' }}>
-            INTERVIEW SCHEDULE
+          <div className="page-eyebrow-mobile" style={{ fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-subtle)', marginBottom: '0.25rem' }}>
+            WORKSPACE / SCHEDULE
           </div>
           <h2 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.03em' }}>
             Interviews
           </h2>
           <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-            Track screening calls, coding rounds, and panel reviews.
+            Track upcoming rounds, interviewers, notes, and outcomes.
           </p>
         </div>
 
         <Button
           variant="primary"
+          className="mobile-full-btn"
           style={{ backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--text-light)' }}
           onClick={() => {
             if (!hasApplications) {
@@ -139,8 +147,85 @@ export const InterviewsPage: React.FC = () => {
         </Button>
       </div>
 
-      {/* Filter Pills (matches Figma Interviews) */}
+      {/* Mobile Interviews List (matches PDF Interviews) */}
+      {!isLoading && !error && interviews.length > 0 && (
+        <div className="mobile-interviews-view">
+          {scheduledInterviews.length > 0 && (
+            <section className="mobile-iv-section">
+              <h3 className="mobile-section-heading">Upcoming</h3>
+              {scheduledInterviews.map((inv) => {
+                const dt = formatDateTile(inv.date);
+                return (
+                  <div
+                    key={inv.id}
+                    className="card mobile-iv-card"
+                    onClick={() => {
+                      setEditingInterview(inv);
+                      setIsFormOpen(true);
+                    }}
+                  >
+                    <div className="mobile-iv-top">
+                      <div className="mobile-iv-date upcoming">
+                        <span className="mobile-iv-month">{dt.month}</span>
+                        <span className="mobile-iv-day tabular-num">{dt.day}</span>
+                      </div>
+                      <div className="mobile-iv-info">
+                        <div className="mobile-iv-round">{inv.round}</div>
+                        <div className="mobile-iv-meta">{inv.company} · {dt.year}</div>
+                      </div>
+                      <span className="mobile-iv-pill upcoming">Scheduled</span>
+                    </div>
+                    <div className="mobile-iv-foot">
+                      <Clock size={13} />
+                      <span>{inv.time.slice(0, 5)} · Interviewer: {inv.interviewer}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
+          )}
+          {pastInterviews.length > 0 && (
+            <section className="mobile-iv-section">
+              <h3 className="mobile-section-heading">Past interviews</h3>
+              {pastInterviews.map((inv) => {
+                const dt = formatDateTile(inv.date);
+                return (
+                  <div
+                    key={inv.id}
+                    className="card mobile-iv-card"
+                    onClick={() => {
+                      setEditingInterview(inv);
+                      setIsFormOpen(true);
+                    }}
+                  >
+                    <div className="mobile-iv-top">
+                      <div className="mobile-iv-date past">
+                        <span className="mobile-iv-month">{dt.month}</span>
+                        <span className="mobile-iv-day tabular-num">{dt.day}</span>
+                      </div>
+                      <div className="mobile-iv-info">
+                        <div className="mobile-iv-round">{inv.round}</div>
+                        <div className="mobile-iv-meta">{inv.company} · {dt.year}</div>
+                      </div>
+                      <span className={`mobile-iv-pill ${inv.result === 'Completed' ? 'completed' : 'past'}`}>
+                        {inv.result}
+                      </span>
+                    </div>
+                    <div className="mobile-iv-foot">
+                      <Clock size={13} />
+                      <span>{inv.time.slice(0, 5)} · Interviewer: {inv.interviewer}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
+          )}
+        </div>
+      )}
+
+      {/* Filter Pills (desktop) */}
       <div
+        className="desktop-only-flex"
         style={{
           display: 'flex',
           flexWrap: 'wrap',
@@ -218,7 +303,7 @@ export const InterviewsPage: React.FC = () => {
           }}
         />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: '1.25rem' }}>
+        <div className="desktop-only-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: '1.25rem' }}>
           {displayedInterviews.map((inv) => (
             <InterviewCard
               key={inv.id}

@@ -35,4 +35,8 @@ export const authApi = {
   me: async (): Promise<AuthUser> => {
     return request<AuthUser>('/auth/me');
   },
+
+  deleteAccount: async (): Promise<void> => {
+    await request<void>('/auth/account', { method: 'DELETE' });
+  },
 };

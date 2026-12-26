@@ -65,7 +65,8 @@ export const ApplicationTable: React.FC<ApplicationTableProps> = ({
 
   return (
     <div className="table-container">
-      <div style={{ overflowX: 'auto' }}>
+      {/* Desktop Table */}
+      <div className="desktop-table-wrap" style={{ overflowX: 'auto' }}>
         <table className="data-table">
           <thead>
             <tr>
@@ -189,6 +190,71 @@ export const ApplicationTable: React.FC<ApplicationTableProps> = ({
             ))}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile Stacked Cards (matches Figma 07 · JobLog Mobile Applications) */}
+      <div className="mobile-app-cards">
+        {applications.map((app) => (
+          <div key={app.id} className="mobile-app-card">
+            <div className="mobile-app-card-top">
+              <div className="mobile-app-card-company">{app.company}</div>
+              <div className="mobile-app-card-top-right">
+                <Badge status={app.status} />
+                <button
+                  type="button"
+                  className="btn-icon btn-ghost"
+                  onClick={() => onView(app)}
+                  title="View Details"
+                  aria-label="View Details"
+                  style={{ width: '30px', height: '30px' }}
+                >
+                  <Eye size={15} />
+                </button>
+                <button
+                  type="button"
+                  className="btn-icon btn-ghost"
+                  onClick={() => onEdit(app)}
+                  title="Edit Application"
+                  aria-label="Edit Application"
+                  style={{ width: '30px', height: '30px' }}
+                >
+                  <Edit2 size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="btn-icon btn-ghost"
+                  onClick={() => onDelete(app)}
+                  style={{ width: '30px', height: '30px', color: '#e11d48' }}
+                  title="Delete Application"
+                  aria-label="Delete Application"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            </div>
+            <div className="mobile-app-card-mid">
+              <span className="mobile-app-card-role">{app.role}</span>
+              <span className="mobile-app-card-salary tabular-num">{formatCurrency(app.salary)}</span>
+            </div>
+            <div className="mobile-app-card-foot">
+              {app.resume_path ? (
+                <button
+                  type="button"
+                  className="mobile-app-resume-link"
+                  onClick={() => setPreviewApp(app)}
+                >
+                  <FileText size={13} />
+                  <span>{getResumeDisplayName(app.resume_path) || 'Resume.pdf'}</span>
+                </button>
+              ) : (
+                <span className="mobile-app-resume-empty">
+                  <FileText size={13} />
+                  <span>Not uploaded</span>
+                </span>
+              )}
+            </div>
+          </div>
+        ))}
       </div>
 
       <div className="table-pagination">

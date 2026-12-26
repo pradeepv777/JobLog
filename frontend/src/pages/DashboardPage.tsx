@@ -27,6 +27,9 @@ import {
   Search,
   ArrowUpRight,
   Eye,
+  FileUp,
+  BarChart3,
+  CalendarPlus,
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
@@ -170,19 +173,19 @@ export const DashboardPage: React.FC = () => {
         }}
       >
         <div>
-          <div style={{ fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-subtle)', marginBottom: '0.25rem' }}>
-            YOUR JOB SEARCH AT A GLANCE
+          <div className="dashboard-eyebrow" style={{ fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-subtle)', marginBottom: '0.25rem' }}>
+            WORKSPACE / OVERVIEW
           </div>
           <h2 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.03em' }}>
             {greeting}
           </h2>
           <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-            Here&apos;s what&apos;s happening with your job search.
+            Here&apos;s your live job search snapshot and next steps.
           </p>
         </div>
 
         <button
-          className="btn btn-sm"
+          className="btn btn-sm desktop-only-inline"
           onClick={() => setIsAppModalOpen(true)}
           style={{
             backgroundColor: 'var(--accent)',
@@ -230,9 +233,67 @@ export const DashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* 5 Main Stats Cards */}
+      {/* Mobile Dark Hero Pipeline Snapshot (matches Figma 07 · JobLog Mobile Overview) */}
       {data && (
-        <div className="stats-grid">
+        <div className="mobile-pipeline-hero">
+          <div className="mobile-pipeline-hero-top">
+            <div>
+              <div className="mobile-pipeline-eyebrow">TOTAL APPLICATIONS</div>
+              <div className="mobile-pipeline-total tabular-num">{data.total_applications}</div>
+            </div>
+            <button
+              type="button"
+              className="mobile-pipeline-add-btn"
+              onClick={() => setIsAppModalOpen(true)}
+            >
+              <Plus size={15} />
+              <span>Add Application</span>
+            </button>
+          </div>
+
+          <div className="mobile-pipeline-bar" aria-hidden="true">
+            {([
+              [data.applied, '#ecece8'],
+              [data.interview, '#93adff'],
+              [data.offer, '#6ee7b7'],
+              [data.rejected, '#f87171'],
+            ] as const).map(([count, color], idx) => (
+              <span
+                key={idx}
+                style={{
+                  flex: data.total_applications > 0 ? Math.max(count, 0) : 1,
+                  backgroundColor: color,
+                  opacity: data.total_applications > 0 ? 1 : 0.25,
+                  display: data.total_applications > 0 && count === 0 ? 'none' : 'block',
+                }}
+              />
+            ))}
+          </div>
+
+          <div className="mobile-pipeline-counts">
+            {([
+              ['Applied', data.applied, '#ecece8'],
+              ['Interviews', data.interview, '#93adff'],
+              ['Offers', data.offer, '#6ee7b7'],
+              ['Rejected', data.rejected, '#f87171'],
+            ] as const).map(([label, count, color]) => {
+              const pct = data.total_applications > 0 ? Math.round((count / data.total_applications) * 100) : 0;
+              return (
+                <div key={label} className="mobile-pipeline-stat">
+                  <div className="mobile-pipeline-stat-num tabular-num">{count}</div>
+                  <div className="mobile-pipeline-stat-lbl" style={{ color }}>
+                    {label} · {pct}%
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 5 Main Stats Cards (desktop) */}
+      {data && (
+        <div className="stats-grid desktop-only-grid">
           <StatCard
             title="Total Applications"
             value={data.total_applications}
@@ -275,9 +336,9 @@ export const DashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* Pipeline Visualizer */}
+      {/* Pipeline Visualizer (desktop) */}
       {data && (
-        <div className="card" style={{ marginBottom: '1.5rem' }}>
+        <div className="card desktop-only-card" style={{ marginBottom: '1.5rem' }}>
           <div className="card-header">
             <h3 className="card-title">Application pipeline</h3>
             <Link
@@ -291,8 +352,66 @@ export const DashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* Recent Applications Table */}
-      <div className="card" style={{ marginBottom: '1.75rem' }}>
+      {/* Mobile 2x2 Quick Actions (matches PDF Overview) */}
+      <section className="mobile-quick-actions">
+        <h3 className="mobile-section-heading">Quick actions</h3>
+        <div className="mobile-qa-grid">
+          <button type="button" className="mobile-qa-btn" onClick={() => setIsAppModalOpen(true)}>
+            <Plus size={16} />
+            <span>Add Application</span>
+          </button>
+          <button type="button" className="mobile-qa-btn" onClick={() => setIsInterviewModalOpen(true)}>
+            <CalendarPlus size={16} />
+            <span>Schedule Interview</span>
+          </button>
+          <Link to="/resume" className="mobile-qa-btn">
+            <FileUp size={16} />
+            <span>Upload Resume</span>
+          </Link>
+          <Link to="/analytics" className="mobile-qa-btn">
+            <BarChart3 size={16} />
+            <span>View Analytics</span>
+          </Link>
+        </div>
+      </section>
+
+      {/* Mobile Recent Applications Card (matches PDF Overview) */}
+      <section className="mobile-recent-section">
+        <div className="mobile-recent-head">
+          <h3 className="mobile-section-heading">Recent applications</h3>
+          <Link to="/applications" className="mobile-view-all-link">
+            View all →
+          </Link>
+        </div>
+        {recentApps.length === 0 ? (
+          <div className="card" style={{ padding: '1.25rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+            No applications yet.
+          </div>
+        ) : (
+          <div className="card mobile-recent-card">
+            {recentApps.slice(0, 5).map((app) => (
+              <button
+                key={app.id}
+                type="button"
+                className="mobile-recent-row"
+                onClick={() => setViewingAppId(app.id)}
+              >
+                <span className="mobile-recent-left">
+                  <span className="mobile-recent-company">{app.company}</span>
+                  <span className="mobile-recent-role">{app.role}</span>
+                </span>
+                <span className="mobile-recent-right">
+                  <Badge status={app.status} />
+                  <span className="mobile-recent-salary tabular-num">{formatSalary(app.salary)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Recent Applications Table (desktop) */}
+      <div className="card desktop-only-card" style={{ marginBottom: '1.75rem' }}>
         <div className="card-header" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
           <h3 className="card-title">Recent applications</h3>
 
@@ -389,8 +508,8 @@ export const DashboardPage: React.FC = () => {
         )}
       </div>
 
-      {/* Quick Actions Grid */}
-      <div style={{ marginBottom: '1.5rem' }}>
+      {/* Quick Actions Grid (desktop) */}
+      <div className="desktop-only-block" style={{ marginBottom: '1.5rem' }}>
         <h3
           style={{
             fontSize: '1.05rem',

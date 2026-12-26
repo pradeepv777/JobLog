@@ -52,7 +52,6 @@ export const AuthSplitView: React.FC<AuthSplitViewProps> = ({ defaultMode }) => 
         navigate('/login');
       } else {
         await login(email.trim(), password, rememberMe);
-        showSuccess('Welcome back', 'Signed in to JobLog.');
         navigate('/dashboard');
       }
     } catch (err: unknown) {
@@ -80,16 +79,19 @@ export const AuthSplitView: React.FC<AuthSplitViewProps> = ({ defaultMode }) => 
     <div className="joblog-auth-shell">
       <section className="joblog-auth-hero">
         <div className="joblog-auth-hero-inner">
-          <img
-            src="/joblog-mark-light.svg"
-            alt="JobLog"
-            width={40}
-            height={40}
-            style={{ display: 'block', marginBottom: '1.35rem' }}
-          />
+          <div className="joblog-auth-hero-brand">
+            <img
+              src="/joblog-mark-light.svg"
+              alt="JobLog"
+              width={40}
+              height={40}
+              style={{ display: 'block' }}
+            />
+            <span className="joblog-auth-hero-wordmark">JobLog</span>
+          </div>
           <div className="joblog-auth-eyebrow">JOB APPLICATION MANAGER</div>
           <h1 className="joblog-auth-headline">
-            Make your<br />next move.
+            Make your{' '}<br />next move.
           </h1>
           <p className="joblog-auth-copy">
             Applications, interviews, and resumes.<br />
@@ -115,7 +117,7 @@ export const AuthSplitView: React.FC<AuthSplitViewProps> = ({ defaultMode }) => 
 
       <section className="joblog-auth-form-col">
         <div className="joblog-auth-form-inner">
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.4rem' }}>
+          <div className="joblog-auth-form-brand">
             <img src="/joblog-mark.svg" alt="" width={24} height={24} style={{ display: 'block' }} />
             <span style={{ fontSize: '1.15rem', fontWeight: 800, letterSpacing: '-0.03em', color: '#171717' }}>
               JobLog

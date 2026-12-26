@@ -93,18 +93,18 @@ export const CompaniesPage: React.FC = () => {
         }}
       >
         <div>
-          <div style={{ fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-subtle)', marginBottom: '0.25rem' }}>
-            COMPANY DIRECTORY
+          <div className="page-eyebrow-mobile" style={{ fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-subtle)', marginBottom: '0.25rem' }}>
+            WORKSPACE / COMPANIES
           </div>
           <h2 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.03em' }}>
             Companies
           </h2>
           <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-            {groups.length} target {groups.length === 1 ? 'company' : 'companies'} across {applications.length} tracked applications.
+            Grouped overview of every company you have applied to.
           </p>
         </div>
 
-        <div style={{ position: 'relative', minWidth: '240px' }}>
+        <div className="desktop-only-block" style={{ position: 'relative', minWidth: '240px' }}>
           <Search
             size={15}
             style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-subtle)' }}
@@ -130,13 +130,46 @@ export const CompaniesPage: React.FC = () => {
           description="Add job applications to see companies grouped with salary benchmarks and roles."
         />
       ) : (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
-            gap: '1rem',
-          }}
-        >
+        <>
+          <div className="mobile-companies-view">
+            <div className="mobile-companies-label">COMPANIES IN YOUR PIPELINE</div>
+            {groups.map((group) => {
+              const topStatus = group.apps.some((a) => a.status === 'Offer')
+                ? 'Offer'
+                : group.apps.some((a) => a.status === 'Interview')
+                  ? 'Interview'
+                  : group.apps[0]?.status || 'Applied';
+              return (
+                <div
+                  key={group.company}
+                  className="card mobile-company-card"
+                  onClick={() => setViewingAppId(group.apps[0]?.id ?? null)}
+                >
+                  <div className="mobile-company-top">
+                    <span className="more-row-icon">
+                      <Building2 size={18} />
+                    </span>
+                    <span className="mobile-company-name">{group.company}</span>
+                    <Badge status={topStatus} />
+                  </div>
+                  <div className="mobile-company-foot">
+                    <span className="mobile-company-roles">
+                      {group.apps.length} {group.apps.length === 1 ? 'role' : 'roles'}
+                    </span>
+                    <span className="mobile-company-avg tabular-num">Avg {formatSalary(group.avgSalary)}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div
+            className="desktop-only-grid"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
+              gap: '1rem',
+            }}
+          >
           {groups.map((group) => (
             <div key={group.company} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
@@ -190,7 +223,8 @@ export const CompaniesPage: React.FC = () => {
               </div>
             </div>
           ))}
-        </div>
+          </div>
+        </>
       )}
 
       <ApplicationDetailModal

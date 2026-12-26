@@ -11,7 +11,10 @@ from app.schemas import UserCreate, UserRead, RegisterResponse, TokenResponse
 from app.auth.dependencies import get_current_user
 from app.auth.hashing import hash_password, verify_password
 from app.auth.jwt_handler import create_access_token
+from app.models.application import Application
+from app.models.interview import Interview
 from app.models.user import User
+from app.routers.resume import _delete_stored_file
 
 # shortcut: in-memory rate-limit storage resets on restart and is per worker; switch to Redis when scaling past 1 worker.
 limiter = Limiter(key_func=get_remote_address)
@@ -103,3 +106,38 @@ def login(
 @router.get("/me", response_model=UserRead, summary="Get current authenticated user")
 def get_me(current_user: User = Depends(get_current_user)):
     return current_user
+
+
+@router.delete(
+    "/account",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Permanently delete current user account and all associated data",
+)
+def delete_account(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    apps = (
+        db.query(Application)
+        .filter(Application.user_id == current_user.id)
+        .all()
+    )
+    app_ids = [app.id for app in apps]
+    file_paths = [current_user.resume_path, *(app.resume_path for app in apps)]
+
+    try:
+        if app_ids:
+            db.query(Interview).filter(Interview.application_id.in_(app_ids)).delete(
+                synchronize_session=False
+            )
+            db.query(Application).filter(Application.user_id == current_user.id).delete(
+                synchronize_session=False
+            )
+        db.delete(current_user)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    for path in file_paths:
+        _delete_stored_file(path)

@@ -3,11 +3,21 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { CommandPalette } from './CommandPalette';
+import { MobileBottomNav } from './MobileBottomNav';
 
 export const AppLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [commandOpen, setCommandOpen] = useState<boolean>(false);
   const location = useLocation();
+
+  const handleToggleSidebar = () => {
+    if (window.matchMedia('(max-width: 860px)').matches) {
+      setSidebarOpen((prev) => !prev);
+    } else {
+      setSidebarCollapsed((prev) => !prev);
+    }
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -26,18 +36,23 @@ export const AppLayout: React.FC = () => {
     if (path.startsWith('/interviews')) return 'Interviews';
     if (path.startsWith('/analytics')) return 'Analytics';
     if (path.startsWith('/resume')) return 'Resume';
+    if (path.startsWith('/more')) return 'More';
     return 'Overview';
   };
 
   const title = getPageTitle(location.pathname);
 
   return (
-    <div className="app-layout">
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+    <div className={`app-layout ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <Sidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onCollapse={handleToggleSidebar}
+      />
       <div className="app-main">
         <Topbar
           title={title}
-          onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
+          onToggleSidebar={handleToggleSidebar}
           onOpenCommand={() => setCommandOpen(true)}
         />
         <main className="page-container animate-fade-in">
@@ -45,6 +60,7 @@ export const AppLayout: React.FC = () => {
         </main>
       </div>
       <CommandPalette isOpen={commandOpen} onClose={() => setCommandOpen(false)} />
+      <MobileBottomNav />
     </div>
   );
 };

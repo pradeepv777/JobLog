@@ -10,6 +10,7 @@ import { InterviewsPage } from '../pages/InterviewsPage';
 import { AnalyticsPage } from '../pages/AnalyticsPage';
 import { CompaniesPage } from '../pages/CompaniesPage';
 import { ResumePage } from '../pages/ResumePage';
+import { MorePage } from '../pages/MorePage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 
@@ -86,6 +87,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="interviews" element={<InterviewsPage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="resume" element={<ResumePage />} />
+        <Route path="more" element={<MorePage />} />
       </Route>
 
       {/* Catch-all 404 */}

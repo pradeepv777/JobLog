@@ -6,7 +6,8 @@ import { ApplicationRead } from '../types/application';
 import { SalaryBreakdown } from '../components/analytics/SalaryBreakdown';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { useToast } from '../context/ToastContext';
-import { RefreshCw, Download } from 'lucide-react';
+import { RefreshCw, Download, BarChart3, Calendar, Wallet } from 'lucide-react';
+import { useCurrency } from '../context/CurrencyContext';
 
 const csvCell = (value: string | number): string => {
   const str = String(value);
@@ -21,6 +22,7 @@ export const AnalyticsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const { showSuccess, showError } = useToast();
+  const { formatCurrency } = useCurrency();
   const [isExporting, setIsExporting] = useState(false);
 
   const handleExportCsv = async () => {
@@ -125,18 +127,18 @@ export const AnalyticsPage: React.FC = () => {
         }}
       >
         <div>
-          <div style={{ fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-subtle)', marginBottom: '0.25rem' }}>
-            PIPELINE PERFORMANCE
+          <div className="page-eyebrow-mobile" style={{ fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-subtle)', marginBottom: '0.25rem' }}>
+            WORKSPACE / INSIGHTS
           </div>
           <h2 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.03em' }}>
-            Pipeline Analytics
+            Analytics
           </h2>
           <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-            See where you&apos;re gaining traction and what your opportunities are worth.
+            Pipeline conversion rates, salary benchmarks, and CSV export.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+        <div className="desktop-only-flex" style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
           <button
             className="btn btn-secondary btn-sm"
             onClick={fetchAnalytics}
@@ -166,7 +168,76 @@ export const AnalyticsPage: React.FC = () => {
       </div>
 
       {data && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <div className="mobile-analytics-view">
+          <div className="mobile-analytics-grid">
+            <div className="card mobile-kpi-card">
+              <span className="more-row-icon"><BarChart3 size={17} /></span>
+              <span className="mobile-kpi-lbl">INTERVIEW RATE</span>
+              <span className="mobile-kpi-val tabular-num">
+                {apps && apps.total > 0 ? `${Math.round(((apps.interview + apps.offer) / apps.total) * 1000) / 10}%` : '0%'}
+              </span>
+            </div>
+            <div className="card mobile-kpi-card">
+              <span className="more-row-icon"><BarChart3 size={17} /></span>
+              <span className="mobile-kpi-lbl">OFFER RATE</span>
+              <span className="mobile-kpi-val tabular-num">{data.success_rate}%</span>
+            </div>
+            <div className="card mobile-kpi-card">
+              <span className="more-row-icon"><Calendar size={17} /></span>
+              <span className="mobile-kpi-lbl">UPCOMING ROUNDS</span>
+              <span className="mobile-kpi-val tabular-num">{interviews?.upcoming || 0}</span>
+            </div>
+            <div className="card mobile-kpi-card">
+              <span className="more-row-icon"><Wallet size={17} /></span>
+              <span className="mobile-kpi-lbl">AVG COMPENSATION</span>
+              <span className="mobile-kpi-val tabular-num">{formatCurrency(Math.round(data.salary.average || 0))}</span>
+            </div>
+          </div>
+
+          <div className="card mobile-comp-card">
+            <h3 className="mobile-section-heading" style={{ marginBottom: '0.2rem' }}>Compensation Breakdown</h3>
+            <p className="mobile-comp-sub">Salary range across your applications</p>
+            <div className="mobile-comp-track">
+              <span
+                className="mobile-comp-dot"
+                style={{
+                  left:
+                    data.salary.highest > data.salary.lowest
+                      ? `${Math.min(100, Math.max(0, ((data.salary.average - data.salary.lowest) / (data.salary.highest - data.salary.lowest)) * 100))}%`
+                      : '50%',
+                }}
+              />
+            </div>
+            <div className="mobile-comp-row">
+              <div>
+                <div className="mobile-comp-lbl">MINIMUM</div>
+                <div className="mobile-comp-val tabular-num">{formatCurrency(data.salary.lowest || 0)}</div>
+              </div>
+              <div style={{ textAlign: 'center' }}>
+                <div className="mobile-comp-lbl" style={{ color: 'var(--accent)' }}>AVERAGE</div>
+                <div className="mobile-comp-val tabular-num">{formatCurrency(Math.round(data.salary.average || 0))}</div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div className="mobile-comp-lbl">MAXIMUM</div>
+                <div className="mobile-comp-val tabular-num">{formatCurrency(data.salary.highest || 0)}</div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-secondary mobile-export-btn"
+            onClick={handleExportCsv}
+            disabled={isExporting}
+          >
+            <Download size={16} />
+            <span>{isExporting ? 'Exporting...' : 'Export CSV'}</span>
+          </button>
+        </div>
+      )}
+
+      {data && (
+        <div className="desktop-only-flex" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Top 3-column summary row (matches Figma Analytics) */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1.25rem' }}>
             {/* Salary Benchmark Card */}

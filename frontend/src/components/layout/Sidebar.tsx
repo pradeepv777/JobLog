@@ -7,9 +7,7 @@ import {
   CalendarCheck,
   BarChart3,
   FileText,
-  LogOut,
-  Moon,
-  Sun,
+  PanelLeftClose,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -17,11 +15,12 @@ import { useTheme } from '../../context/ThemeContext';
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
+  onCollapse: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
-  const { user, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
+export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, onCollapse }) => {
+  const { user } = useAuth();
+  const { theme } = useTheme();
 
   const navItems = [
     { to: '/dashboard', label: 'Overview', icon: <LayoutDashboard size={17} /> },
@@ -45,7 +44,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       )}
       <aside className={`app-sidebar ${isOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0 }}>
             <img
               src={theme === 'dark' ? '/joblog-mark-light.svg' : '/joblog-mark.svg'}
               alt=""
@@ -53,11 +52,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               height={26}
               style={{ display: 'block', flexShrink: 0 }}
             />
-            <div>
+            <div style={{ minWidth: 0 }}>
               <div className="sidebar-brand-title" style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.03em' }}>JobLog</div>
               <div className="sidebar-brand-sub">Job application manager</div>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={onCollapse}
+            className="btn-icon btn-ghost sidebar-collapse-btn"
+            title="Hide sidebar"
+            aria-label="Hide sidebar"
+          >
+            <PanelLeftClose size={17} />
+          </button>
         </div>
 
         <nav className="sidebar-nav" aria-label="Primary navigation">
@@ -77,18 +85,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           ))}
         </nav>
 
-        <div style={{ padding: '0 0.85rem 0.75rem' }}>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="nav-link"
-            style={{ width: '100%', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}
-          >
-            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-            <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
-          </button>
-        </div>
-
         <div className="sidebar-footer">
           <div className="user-snippet">
             <div className="user-avatar">{userInitial}</div>
@@ -97,14 +93,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               <div className="user-email">{user?.email || 'Signed in'}</div>
             </div>
           </div>
-          <button
-            onClick={logout}
-            className="btn-icon btn-ghost"
-            title="Sign out"
-            aria-label="Sign out"
-          >
-            <LogOut size={16} />
-          </button>
         </div>
       </aside>
     </>
