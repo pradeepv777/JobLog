@@ -29,7 +29,35 @@ export const setToken = (token: string, rememberMe: boolean = true): void => {
   (rememberMe ? localStorage : sessionStorage).setItem('access_token', token);
 };
 
+const CACHE_TTL_MS = 60_000;
+const getCache = new Map<string, { data: unknown; ts: number }>();
+const inFlightGets = new Map<string, Promise<unknown>>();
+
+type NetworkBusyListener = (busy: boolean) => void;
+const networkListeners = new Set<NetworkBusyListener>();
+let inFlightCount = 0;
+
+const updateInFlight = (delta: number) => {
+  inFlightCount = Math.max(0, inFlightCount + delta);
+  const busy = inFlightCount > 0;
+  networkListeners.forEach((cb) => cb(busy));
+};
+
+export const subscribeNetworkBusy = (cb: NetworkBusyListener): (() => void) => {
+  networkListeners.add(cb);
+  cb(inFlightCount > 0);
+  return () => {
+    networkListeners.delete(cb);
+  };
+};
+
+export const clearApiCache = (): void => {
+  getCache.clear();
+  inFlightGets.clear();
+};
+
 export const removeToken = (): void => {
+  clearApiCache();
   localStorage.removeItem('access_token');
   sessionStorage.removeItem('access_token');
   localStorage.removeItem('user_meta');
@@ -81,12 +109,28 @@ const parseErrorDetail = async (response: Response): Promise<{ message: string |
 
 export async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const { isFormData, skipAuthRedirect, ...fetchOptions } = options;
+  const method = (fetchOptions.method || 'GET').toUpperCase();
+  const token = skipAuthRedirect ? null : getToken();
+  const cacheable = method === 'GET' && Boolean(token);
+
+  if (cacheable) {
+    const cached = getCache.get(endpoint);
+    if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+      return cached.data as T;
+    }
+    const existing = inFlightGets.get(endpoint);
+    if (existing) {
+      return existing as Promise<T>;
+    }
+  } else if (method !== 'GET') {
+    clearApiCache();
+  }
+
   const url = `${API_BASE_URL}${endpoint}`;
   const headers: Record<string, string> = {
     ...(fetchOptions.headers as Record<string, string>),
   };
 
-  const token = skipAuthRedirect ? null : getToken();
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
@@ -95,58 +139,75 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
     headers['Content-Type'] = 'application/json';
   }
 
-  try {
-    const response = await fetch(url, {
-      ...fetchOptions,
-      headers,
-    });
+  const exec = (async (): Promise<T> => {
+    updateInFlight(1);
+    try {
+      const response = await fetch(url, {
+        ...fetchOptions,
+        headers,
+      });
 
-    if (response.status === 401) {
-      if (!skipAuthRedirect && token) {
-        handleUnauthorized();
-        throw new ApiError('Your session has expired. Please log in again.', 401);
-      }
-
-      const { message, data } = await parseErrorDetail(response);
-      throw new ApiError(message || 'Incorrect email or password.', 401, data);
-    }
-
-    if (response.status === 204) {
-      return {} as T;
-    }
-
-    if (!response.ok) {
-      const { message, data } = await parseErrorDetail(response);
-      let errorMessage = message;
-
-      if (!errorMessage) {
-        if (response.status === 400) {
-          errorMessage = 'Bad request. Please verify your input.';
-        } else if (response.status === 403) {
-          errorMessage = 'You are not authorized to perform this action.';
-        } else if (response.status === 404) {
-          errorMessage = 'Requested resource was not found.';
-        } else if (response.status === 413) {
-          errorMessage = 'File is too large. Maximum size is 5 MB.';
-        } else if (response.status === 429) {
-          errorMessage = 'Too many requests. Please try again shortly.';
-        } else if (response.status >= 500) {
-          errorMessage = 'Something went wrong on the server.';
-        } else {
-          errorMessage = 'An unexpected error occurred.';
+      if (response.status === 401) {
+        if (!skipAuthRedirect && token) {
+          handleUnauthorized();
+          throw new ApiError('Your session has expired. Please log in again.', 401);
         }
+
+        const { message, data } = await parseErrorDetail(response);
+        throw new ApiError(message || 'Incorrect email or password.', 401, data);
       }
 
-      throw new ApiError(errorMessage, response.status, data);
-    }
+      if (response.status === 204) {
+        return {} as T;
+      }
 
-    return await response.json();
-  } catch (error) {
-    if (error instanceof ApiError) {
-      throw error;
+      if (!response.ok) {
+        const { message, data } = await parseErrorDetail(response);
+        let errorMessage = message;
+
+        if (!errorMessage) {
+          if (response.status === 400) {
+            errorMessage = 'Bad request. Please verify your input.';
+          } else if (response.status === 403) {
+            errorMessage = 'You are not authorized to perform this action.';
+          } else if (response.status === 404) {
+            errorMessage = 'Requested resource was not found.';
+          } else if (response.status === 413) {
+            errorMessage = 'File is too large. Maximum size is 5 MB.';
+          } else if (response.status === 429) {
+            errorMessage = 'Too many requests. Please try again shortly.';
+          } else if (response.status >= 500) {
+            errorMessage = 'Something went wrong on the server.';
+          } else {
+            errorMessage = 'An unexpected error occurred.';
+          }
+        }
+
+        throw new ApiError(errorMessage, response.status, data);
+      }
+
+      const data = await response.json();
+      if (cacheable) {
+        getCache.set(endpoint, { data, ts: Date.now() });
+      }
+      return data;
+    } catch (error) {
+      if (error instanceof ApiError) {
+        throw error;
+      }
+      throw new ApiError('Network error. Unable to connect to server.', 0);
+    } finally {
+      updateInFlight(-1);
+      if (cacheable) {
+        inFlightGets.delete(endpoint);
+      }
     }
-    throw new ApiError('Network error. Unable to connect to server.', 0);
+  })();
+
+  if (cacheable) {
+    inFlightGets.set(endpoint, exec);
   }
+  return exec;
 }
 
 // Special helper for downloading binary files like PDF

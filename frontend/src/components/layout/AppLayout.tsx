@@ -4,12 +4,25 @@ import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { CommandPalette } from './CommandPalette';
 import { MobileBottomNav } from './MobileBottomNav';
+import { request, subscribeNetworkBusy } from '../../api/client';
 
 export const AppLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [commandOpen, setCommandOpen] = useState<boolean>(false);
+  const [isNetworkBusy, setIsNetworkBusy] = useState<boolean>(false);
   const location = useLocation();
+
+  useEffect(() => subscribeNetworkBusy(setIsNetworkBusy), []);
+
+  // Warm tab caches once after sign-in so switching sections is instant
+  useEffect(() => {
+    ['/dashboard', '/interviews', '/analytics', '/resume', '/applications?page=1&limit=20&sort_by=id&order=desc'].forEach(
+      (endpoint) => {
+        request(endpoint).catch(() => {});
+      }
+    );
+  }, []);
 
   const handleToggleSidebar = () => {
     if (window.matchMedia('(max-width: 860px)').matches) {
@@ -44,7 +57,7 @@ export const AppLayout: React.FC = () => {
 
   return (
     <div className={`app-layout ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-      <div key={location.pathname} className="route-progress-bar" aria-hidden="true" />
+      {isNetworkBusy && <div className="route-progress-bar" role="progressbar" aria-label="Loading data" />}
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
