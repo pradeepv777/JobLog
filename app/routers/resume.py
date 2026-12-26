@@ -321,6 +321,11 @@ _STOP_WORDS = {
     "year", "role", "position", "company", "skills", "required", "preferred",
     "strong", "good", "great", "including", "across", "using", "build", "building",
     "looking", "join", "help", "make", "new", "well", "must", "should", "would",
+    "develop", "developing", "collaborate", "collaborating", "degree", "bachelor",
+    "master", "environment", "fast", "paced", "plus", "bonus", "etc", "within",
+    "responsibilities", "requirements", "qualifications", "opportunity",
+    "opportunities", "candidate", "candidates", "through", "understanding",
+    "knowledge", "ability", "proven", "excellent", "passion", "impact",
 }
 
 

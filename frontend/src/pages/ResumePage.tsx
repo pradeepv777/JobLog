@@ -4,7 +4,9 @@ import { ResumeMetadata } from '../types/resume';
 import { ResumeUploader } from '../components/resume/ResumeUploader';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { useToast } from '../context/ToastContext';
-import { FileText, Check, Upload, Download } from 'lucide-react';
+import { FileText, Check, Upload, Download, Trash2 } from 'lucide-react';
+
+const MAX_PDF_SIZE = 5 * 1024 * 1024;
 
 export const ResumePage: React.FC = () => {
   const [resume, setResume] = useState<ResumeMetadata | null>(null);
@@ -21,12 +23,7 @@ export const ResumePage: React.FC = () => {
       const data = await resumeApi.getResume();
       setResume(data.filename ? data : null);
     } catch (err: any) {
-      // 404 simply means no resume uploaded yet
-      if (err.status === 404) {
-        setResume(null);
-      } else {
-        showError('Resume Error', err.message || 'Could not fetch resume metadata.');
-      }
+      showError('Resume Error', err.message || 'Could not fetch resume metadata.');
     } finally {
       setIsLoading(false);
     }
@@ -37,6 +34,14 @@ export const ResumePage: React.FC = () => {
   }, [fetchResume]);
 
   const handleUpload = async (file: File) => {
+    if (file.type !== 'application/pdf') {
+      showError('Invalid File', 'Only PDF files are allowed.');
+      return;
+    }
+    if (file.size > MAX_PDF_SIZE) {
+      showError('File Too Large', 'Resume must be 5 MB or smaller.');
+      return;
+    }
     setIsUploading(true);
     try {
       const res = await resumeApi.uploadResume(file);
@@ -131,15 +136,26 @@ export const ResumePage: React.FC = () => {
                 />
               </label>
               {resume?.filename && (
-                <button
-                  type="button"
-                  className="mobile-resume-secondary-btn"
-                  onClick={handleDownload}
-                  disabled={isDownloading}
-                >
-                  <Download size={16} />
-                  <span>{isDownloading ? 'Downloading...' : 'Download Resume'}</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="mobile-resume-secondary-btn"
+                    onClick={handleDownload}
+                    disabled={isDownloading}
+                  >
+                    <Download size={16} />
+                    <span>{isDownloading ? 'Downloading...' : 'Download Resume'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="mobile-resume-danger-btn"
+                    onClick={handleDelete}
+                    disabled={isDeleting}
+                  >
+                    <Trash2 size={15} />
+                    <span>{isDeleting ? 'Removing...' : 'Remove resume'}</span>
+                  </button>
+                </>
               )}
             </div>
           </div>

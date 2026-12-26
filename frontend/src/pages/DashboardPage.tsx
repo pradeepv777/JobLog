@@ -130,6 +130,14 @@ export const DashboardPage: React.FC = () => {
     }
   };
 
+  const handleOpenInterviewModal = () => {
+    if ((data?.total_applications ?? 0) === 0) {
+      showError('No Applications', 'Please create an application first before scheduling an interview.');
+      return;
+    }
+    setIsInterviewModalOpen(true);
+  };
+
   const handleCreateInterview = async (form: InterviewCreate) => {
     setIsSubmitting(true);
     try {
@@ -360,7 +368,7 @@ export const DashboardPage: React.FC = () => {
             <Plus size={16} />
             <span>Add Application</span>
           </button>
-          <button type="button" className="mobile-qa-btn" onClick={() => setIsInterviewModalOpen(true)}>
+          <button type="button" className="mobile-qa-btn" onClick={handleOpenInterviewModal}>
             <CalendarPlus size={16} />
             <span>Schedule Interview</span>
           </button>
@@ -523,13 +531,7 @@ export const DashboardPage: React.FC = () => {
         </h3>
         <QuickActions
           onAddApplication={() => setIsAppModalOpen(true)}
-          onAddInterview={() => {
-            if ((data?.total_applications ?? 0) === 0) {
-              showError('No Applications', 'Please create an application first before scheduling an interview.');
-              return;
-            }
-            setIsInterviewModalOpen(true);
-          }}
+          onAddInterview={handleOpenInterviewModal}
         />
       </div>
 

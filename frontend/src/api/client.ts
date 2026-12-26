@@ -220,50 +220,60 @@ export async function downloadFile(endpoint: string, defaultFilename: string = '
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(url, { headers });
+  updateInFlight(1);
+  try {
+    const response = await fetch(url, { headers });
 
-  if (response.status === 401) {
-    if (token) {
-      handleUnauthorized();
-      throw new ApiError('Your session has expired. Please log in again.', 401);
+    if (response.status === 401) {
+      if (token) {
+        handleUnauthorized();
+        throw new ApiError('Your session has expired. Please log in again.', 401);
+      }
+      throw new ApiError('Please sign in to download this file.', 401);
     }
-    throw new ApiError('Please sign in to download this file.', 401);
-  }
 
-  if (!response.ok) {
-    throw new ApiError('Failed to download file.', response.status);
-  }
+    if (!response.ok) {
+      throw new ApiError('Failed to download file.', response.status);
+    }
 
-  const blob = await response.blob();
-  const downloadUrl = window.URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = downloadUrl;
-  link.setAttribute('download', defaultFilename);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(downloadUrl);
+    const blob = await response.blob();
+    const downloadUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.setAttribute('download', defaultFilename);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(downloadUrl);
+  } finally {
+    updateInFlight(-1);
+  }
 }
 
 // Fetch a protected PDF as an object URL, reusing the 401 session-expiry handler
 export async function fetchBlobUrl(endpoint: string, errorMessage: string = 'Could not load file preview.'): Promise<string> {
   const token = getToken();
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
+  updateInFlight(1);
+  try {
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
 
-  if (response.status === 401) {
-    if (token) {
-      handleUnauthorized();
-      throw new ApiError('Your session has expired. Please log in again.', 401);
+    if (response.status === 401) {
+      if (token) {
+        handleUnauthorized();
+        throw new ApiError('Your session has expired. Please log in again.', 401);
+      }
+      throw new ApiError('Please sign in to view this file.', 401);
     }
-    throw new ApiError('Please sign in to view this file.', 401);
-  }
 
-  if (!response.ok) {
-    throw new ApiError(errorMessage, response.status);
-  }
+    if (!response.ok) {
+      throw new ApiError(errorMessage, response.status);
+    }
 
-  const blob = await response.blob();
-  return URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+    const blob = await response.blob();
+    return URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+  } finally {
+    updateInFlight(-1);
+  }
 }

@@ -1,6 +1,7 @@
 """Tests for interviews, resume security, auth edge cases, dashboard, and analytics."""
 
 import io
+import os
 from fastapi import HTTPException
 import pytest
 
@@ -267,8 +268,19 @@ def test_delete_account_removes_user_and_data(client, auth_headers):
     )
     assert iv_resp.status_code == 201
 
+    up_resp = client.post(
+        f"/resume/application/{app_id}/upload",
+        files={"file": ("cv.pdf", b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n", "application/pdf")},
+        headers=auth_headers,
+    )
+    assert up_resp.status_code == 200
+    from app.routers.resume import safe_path
+    stored_file = safe_path(up_resp.json()["resume_path"])
+    assert os.path.exists(stored_file)
+
     del_resp = client.delete("/auth/account", headers=auth_headers)
     assert del_resp.status_code == 204
+    assert not os.path.exists(stored_file)
 
     me_resp = client.get("/auth/me", headers=auth_headers)
     assert me_resp.status_code == 401

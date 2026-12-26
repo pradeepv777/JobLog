@@ -1,11 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PanelLeftOpen, LogOut, Moon, Sun, Search, Settings, Trash2, User } from 'lucide-react';
-import { authApi } from '../../api/auth';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import { useToast } from '../../context/ToastContext';
-import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { DeleteAccountDialog } from '../ui/DeleteAccountDialog';
 
 interface TopbarProps {
   title: string;
@@ -17,28 +15,9 @@ export const Topbar: React.FC<TopbarProps> = ({ title, onToggleSidebar, onOpenCo
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { showSuccess, showError } = useToast();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-
-  const handleDeleteAccount = async () => {
-    setIsDeleting(true);
-    try {
-      await authApi.deleteAccount();
-      setConfirmDeleteOpen(false);
-      showSuccess('Account deleted', 'Your account and all data have been removed.');
-      logout();
-    } catch (err) {
-      showError(
-        'Could not delete account',
-        err instanceof Error ? err.message : 'Please try again.'
-      );
-    } finally {
-      setIsDeleting(false);
-    }
-  };
 
   useEffect(() => {
     if (!settingsOpen) return;
@@ -185,15 +164,9 @@ export const Topbar: React.FC<TopbarProps> = ({ title, onToggleSidebar, onOpenCo
         </div>
       </div>
 
-      <ConfirmDialog
+      <DeleteAccountDialog
         isOpen={confirmDeleteOpen}
         onClose={() => setConfirmDeleteOpen(false)}
-        onConfirm={handleDeleteAccount}
-        title="Delete Account"
-        message="This permanently deletes your account, job applications, interviews, and uploaded resumes. This action cannot be undone."
-        confirmText="Delete account"
-        isDestructive
-        isLoading={isDeleting}
       />
     </header>
   );

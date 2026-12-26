@@ -2752,6 +2752,23 @@
   border: 1px solid var(--border-subtle);
 }
 
+.mobile-resume-danger-btn {
+  width: 100%;
+  height: 40px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--ats-missing);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
 [data-theme='dark'] .mobile-resume-primary-btn {
   background: #ecece8;
   color: #171717;

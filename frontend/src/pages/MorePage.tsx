@@ -11,35 +11,14 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
-import { authApi } from '../api/auth';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { useToast } from '../context/ToastContext';
-import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { DeleteAccountDialog } from '../components/ui/DeleteAccountDialog';
 
 export const MorePage: React.FC = () => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { showSuccess, showError } = useToast();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  const handleDeleteAccount = async () => {
-    setIsDeleting(true);
-    try {
-      await authApi.deleteAccount();
-      setConfirmDeleteOpen(false);
-      showSuccess('Account deleted', 'Your account and all data have been removed.');
-      logout();
-    } catch (err) {
-      showError(
-        'Could not delete account',
-        err instanceof Error ? err.message : 'Please try again.'
-      );
-    } finally {
-      setIsDeleting(false);
-    }
-  };
 
   return (
     <div className="more-page">
@@ -136,15 +115,9 @@ export const MorePage: React.FC = () => {
         </div>
       </section>
 
-      <ConfirmDialog
+      <DeleteAccountDialog
         isOpen={confirmDeleteOpen}
         onClose={() => setConfirmDeleteOpen(false)}
-        onConfirm={handleDeleteAccount}
-        title="Delete Account"
-        message="This permanently deletes your account, job applications, interviews, and uploaded resumes. This action cannot be undone."
-        confirmText="Delete account"
-        isDestructive
-        isLoading={isDeleting}
       />
     </div>
   );
