@@ -19,6 +19,8 @@
   --accent-light: #edf0fc;
   --accent-border: #d1d9ef;
   --brand-color: #354d9b;
+  --ats-matched: #15803d;
+  --ats-missing: #b91c1c;
 
   --text-main: #171717;
   --text-muted: #595753;
@@ -92,6 +94,8 @@
   --accent-light: #1b2548;
   --accent-border: #333b57;
   --brand-color: #b8c6ff;
+  --ats-matched: #86efac;
+  --ats-missing: #fca5a5;
 
   --text-main: #f2f1ed;
   --text-muted: #b4b2ad;

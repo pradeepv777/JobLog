@@ -4,11 +4,11 @@
 
 # JobLog
 
-![Tests](https://github.com/pradeepv777/Job-Application-Tracker/actions/workflows/test.yml/badge.svg)
+![Tests](https://github.com/pradeepv777/JobLog/actions/workflows/test.yml/badge.svg)
 
 A private, full-stack job application manager for tracking applications, interview rounds, tailored PDF resumes, ATS keyword checks, and pipeline analytics in one place.
 
-**Live App:** [Open JobLog](https://job-application-tracker-frontend-tjrm.onrender.com) · [Swagger API Docs](https://job-application-tracker-tpb0.onrender.com/docs)
+**Live App:** [Open JobLog](https://joblog-p1xm.onrender.com) · [Swagger API Docs](https://job-application-tracker-tpb0.onrender.com/docs)
 
 ## Introduction
 
@@ -35,8 +35,8 @@ Job hunting usually splits across spreadsheets, calendar reminders, folders of P
 ### With Docker (Backend + Database)
 
 ```bash
-git clone https://github.com/pradeepv777/Job-Application-Tracker.git
-cd Job-Application-Tracker
+git clone https://github.com/pradeepv777/JobLog.git
+cd JobLog
 cp .env.example .env
 # Generate a 32+ char SECRET_KEY and paste it into .env:
 python -c "import secrets; print(secrets.token_hex(32))"
@@ -52,7 +52,7 @@ The backend starts at `http://localhost:8000` (migrations run automatically, int
 python -m venv venv
 # Windows: venv\Scripts\activate
 # macOS/Linux: source venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
@@ -81,7 +81,7 @@ npm run build
 ## Project Structure
 
 ```text
-Job-Application-Tracker/
+JobLog/
 ├── app/                # FastAPI backend
 ├── alembic/            # Database migrations
 ├── assets/             # README banner assets

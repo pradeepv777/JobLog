@@ -18,7 +18,7 @@ export const ResumePage: React.FC = () => {
     setIsLoading(true);
     try {
       const data = await resumeApi.getResume();
-      setResume(data);
+      setResume(data.filename ? data : null);
     } catch (err: any) {
       // 404 simply means no resume uploaded yet
       if (err.status === 404) {
@@ -49,7 +49,7 @@ export const ResumePage: React.FC = () => {
   };
 
   const handleDownload = async () => {
-    if (!resume) return;
+    if (!resume?.filename) return;
     setIsDownloading(true);
     try {
       await resumeApi.downloadResume(resume.filename);

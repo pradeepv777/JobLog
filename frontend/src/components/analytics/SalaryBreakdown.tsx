@@ -1,5 +1,5 @@
 import React from 'react';
-import { DollarSign, TrendingUp, TrendingDown, Award } from 'lucide-react';
+import { Wallet, TrendingUp, TrendingDown } from 'lucide-react';
 import { SalaryStats } from '../../types/analytics';
 import { useCurrency } from '../../context/CurrencyContext';
 
@@ -14,22 +14,22 @@ export const SalaryBreakdown: React.FC<SalaryBreakdownProps> = ({ salary }) => {
     {
       title: 'Average Salary',
       value: formatCurrency(salary.average),
-      icon: <DollarSign size={20} color="#2563eb" />,
-      bg: 'var(--status-applied-bg)',
+      icon: <Wallet size={20} color="var(--accent)" />,
+      bg: 'var(--bg-subtle)',
       desc: 'Mean compensation across your applications',
     },
     {
       title: 'Highest Salary Offered',
       value: formatCurrency(salary.highest),
-      icon: <TrendingUp size={20} color="#059669" />,
-      bg: 'var(--status-offer-bg)',
+      icon: <TrendingUp size={20} color="var(--ats-matched)" />,
+      bg: 'var(--bg-subtle)',
       desc: 'Top compensation package recorded',
     },
     {
       title: 'Lowest Salary',
       value: formatCurrency(salary.lowest),
-      icon: <TrendingDown size={20} color="#d97706" />,
-      bg: 'var(--status-interview-bg)',
+      icon: <TrendingDown size={20} color="var(--text-muted)" />,
+      bg: 'var(--bg-subtle)',
       desc: 'Base compensation baseline in your pipeline',
     },
   ];

@@ -33,11 +33,27 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       setQuery('');
       return;
     }
-    applicationsApi
-      .getApplications({ page: 1, limit: 30, sort_by: 'id', order: 'desc' })
-      .then((res) => setApps(res.items))
-      .catch(() => {});
-  }, [isOpen]);
+    let active = true;
+    const timer = setTimeout(() => {
+      applicationsApi
+        .getApplications({
+          search: query.trim() || undefined,
+          page: 1,
+          limit: 6,
+          sort_by: 'id',
+          order: 'desc',
+        })
+        .then((res) => {
+          if (active) setApps(res.items);
+        })
+        .catch(() => {});
+    }, query.trim() ? 200 : 0);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [isOpen, query]);
 
   const navActions = useMemo(
     () => [
@@ -53,9 +69,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
 
   const q = query.trim().toLowerCase();
   const filteredNav = navActions.filter((a) => !q || a.label.toLowerCase().includes(q));
-  const filteredApps = apps
-    .filter((app) => !q || app.company.toLowerCase().includes(q) || app.role.toLowerCase().includes(q))
-    .slice(0, 6);
+  const filteredApps = apps.slice(0, 6);
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Quick Command" maxWidth="560px">
@@ -72,10 +86,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
             }}
           />
           <input
+            id="command-palette-search"
+            name="command_search"
             autoFocus
             type="text"
             className="form-input"
             placeholder="Type a page, company, or role..."
+            aria-label="Search pages, companies, or roles"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             style={{ paddingLeft: '2.35rem', height: '42px' }}

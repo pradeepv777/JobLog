@@ -6,7 +6,7 @@ import { interviewsApi } from '../api/interviews';
 import { resumeApi } from '../api/resume';
 import { DashboardData } from '../types/dashboard';
 import { ApplicationCreate, ApplicationRead } from '../types/application';
-import { InterviewCreate, InterviewRead } from '../types/interview';
+import { InterviewCreate, InterviewWithAppRead } from '../types/interview';
 import { StatCard } from '../components/ui/StatCard';
 import { Badge } from '../components/ui/Badge';
 import { StatusDistributionChart } from '../components/dashboard/StatusDistributionChart';
@@ -32,7 +32,7 @@ import {
 export const DashboardPage: React.FC = () => {
   const [data, setData] = useState<DashboardData | null>(null);
   const [recentApps, setRecentApps] = useState<ApplicationRead[]>([]);
-  const [nextInterview, setNextInterview] = useState<{ interview: InterviewRead; company: string } | null>(null);
+  const [nextInterview, setNextInterview] = useState<InterviewWithAppRead | null>(null);
   const [tableSearch, setTableSearch] = useState('');
   const [tableStatus, setTableStatus] = useState('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -58,29 +58,20 @@ export const DashboardPage: React.FC = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const [dashRes, appsRes] = await Promise.all([
+      const [dashRes, appsRes, allInterviews] = await Promise.all([
         dashboardApi.getDashboard(),
         applicationsApi.getApplications({ page: 1, limit: 20, sort_by: 'id', order: 'desc' }),
+        interviewsApi.getAllInterviews(),
       ]);
       setData(dashRes);
       setRecentApps(appsRes.items);
 
-      // Find next upcoming scheduled interview across user's applications
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const interviewResults = await Promise.all(
-        appsRes.items.slice(0, 10).map(async (app) => {
-          try {
-            const list = await interviewsApi.getApplicationInterviews(app.id);
-            return list.map((iv) => ({ interview: iv, company: app.company }));
-          } catch {
-            return [];
-          }
-        })
-      );
-      const upcoming = interviewResults
-        .flat()
-        .filter((item) => item.interview.result === 'Scheduled' && item.interview.date >= todayStr)
-        .sort((a, b) => a.interview.date.localeCompare(b.interview.date));
+      // Compare against local calendar date instead of UTC
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const upcoming = allInterviews
+        .filter((iv) => iv.result === 'Scheduled' && iv.date >= todayStr)
+        .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
       setNextInterview(upcoming[0] || null);
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data.');
@@ -109,9 +100,24 @@ export const DashboardPage: React.FC = () => {
     try {
       const created = await applicationsApi.createApplication(form);
       if (resumeFile && created.id) {
-        await resumeApi.uploadApplicationResume(created.id, resumeFile);
+        try {
+          await resumeApi.uploadApplicationResume(created.id, resumeFile);
+        } catch (uploadErr: any) {
+          setIsAppModalOpen(false);
+          fetchDashboard();
+          showError(
+            'Resume upload failed',
+            `${form.company} was created, but the PDF could not be uploaded: ${uploadErr.message || 'Invalid file.'}`
+          );
+          return;
+        }
       }
-      showSuccess('Application added', `Saved application and resume for ${form.company}.`);
+      showSuccess(
+        'Application added',
+        resumeFile
+          ? `Saved application and resume for ${form.company}.`
+          : `Saved application for ${form.company}.`
+      );
       setIsAppModalOpen(false);
       fetchDashboard();
     } catch (err: any) {
@@ -213,9 +219,9 @@ export const DashboardPage: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <CalendarCheck size={18} color="var(--accent)" />
             <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-main)' }}>
-              Next interview: <strong>{nextInterview.company}</strong> — {nextInterview.interview.round} on{' '}
-              <span className="tabular-num">{nextInterview.interview.date}</span> at{' '}
-              <span className="tabular-num">{nextInterview.interview.time.slice(0, 5)}</span>
+              Next interview: <strong>{nextInterview.company}</strong>, {nextInterview.round} on{' '}
+              <span className="tabular-num">{nextInterview.date}</span> at{' '}
+              <span className="tabular-num">{nextInterview.time.slice(0, 5)}</span>
             </div>
           </div>
           <Link to="/interviews" className="btn btn-secondary btn-sm" style={{ height: '32px' }}>
@@ -239,8 +245,8 @@ export const DashboardPage: React.FC = () => {
             title="Applied"
             value={data.applied}
             subtitle="Awaiting response"
-            icon={<Clock size={18} color="var(--status-applied-text)" />}
-            iconBg="var(--status-applied-bg)"
+            icon={<Clock size={18} color="var(--text-main)" />}
+            iconBg="var(--bg-subtle)"
           />
 
           <StatCard
@@ -297,9 +303,12 @@ export const DashboardPage: React.FC = () => {
                 style={{ position: 'absolute', left: '0.7rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-subtle)' }}
               />
               <input
+                id="dashboard-recent-search"
+                name="recent_search"
                 type="text"
                 className="form-input"
                 placeholder="Search..."
+                aria-label="Search recent applications"
                 value={tableSearch}
                 onChange={(e) => setTableSearch(e.target.value)}
                 style={{ height: '34px', paddingLeft: '2rem', fontSize: '0.82rem', width: '170px' }}
@@ -307,6 +316,8 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             <select
+              id="dashboard-recent-status"
+              name="recent_status"
               className="form-input"
               value={tableStatus}
               onChange={(e) => setTableStatus(e.target.value)}
@@ -393,7 +404,13 @@ export const DashboardPage: React.FC = () => {
         </h3>
         <QuickActions
           onAddApplication={() => setIsAppModalOpen(true)}
-          onAddInterview={() => setIsInterviewModalOpen(true)}
+          onAddInterview={() => {
+            if ((data?.total_applications ?? 0) === 0) {
+              showError('No Applications', 'Please create an application first before scheduling an interview.');
+              return;
+            }
+            setIsInterviewModalOpen(true);
+          }}
         />
       </div>
 

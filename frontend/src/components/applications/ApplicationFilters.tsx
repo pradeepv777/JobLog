@@ -19,13 +19,18 @@ export const ApplicationFilters: React.FC<ApplicationFiltersProps> = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState(search);
 
-  // Debounce search input to avoid hitting API on every keystroke
   useEffect(() => {
+    setSearchTerm(search);
+  }, [search]);
+
+  // Debounce search input without resetting pagination when parent re-renders
+  useEffect(() => {
+    if (searchTerm === search) return;
     const timer = setTimeout(() => {
       onSearchChange(searchTerm);
     }, 350);
     return () => clearTimeout(timer);
-  }, [searchTerm, onSearchChange]);
+  }, [searchTerm, search, onSearchChange]);
 
   return (
     <div className="table-toolbar">
@@ -37,17 +42,23 @@ export const ApplicationFilters: React.FC<ApplicationFiltersProps> = ({
             style={{ position: 'absolute', left: '12px', pointerEvents: 'none' }}
           />
           <input
+            id="applications-search"
+            name="search"
             type="text"
             className="table-search-input"
             style={{ paddingLeft: '34px' }}
-            placeholder="Search company..."
+            placeholder="Search company or role..."
+            aria-label="Search applications by company or role"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
 
         <select
+          id="applications-status-filter"
+          name="status"
           className="filter-select"
+          aria-label="Filter applications by status"
           value={status}
           onChange={(e) => onStatusChange(e.target.value)}
         >

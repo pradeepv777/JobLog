@@ -24,9 +24,9 @@ export const Topbar: React.FC<TopbarProps> = ({ title, onToggleSidebar, onOpenCo
           <Menu size={20} />
         </button>
         <h1 className="topbar-title" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.9rem', fontWeight: 600 }}>
-          <span style={{ color: 'var(--text-subtle)', fontWeight: 500 }}>Workspace</span>
-          <span style={{ color: 'var(--text-subtle)', fontWeight: 400 }}>/</span>
-          <span style={{ color: 'var(--text-main)', fontWeight: 700 }}>{title}</span>
+          <span className="topbar-breadcrumb-prefix" style={{ color: 'var(--text-subtle)', fontWeight: 500 }}>Workspace</span>
+          <span className="topbar-breadcrumb-prefix" style={{ color: 'var(--text-subtle)', fontWeight: 400 }}>/</span>
+          <span className="topbar-page-name" style={{ color: 'var(--text-main)', fontWeight: 700 }}>{title}</span>
         </h1>
       </div>
 
@@ -35,13 +35,15 @@ export const Topbar: React.FC<TopbarProps> = ({ title, onToggleSidebar, onOpenCo
           <button
             type="button"
             onClick={onOpenCommand}
-            className="btn btn-secondary btn-sm"
+            className="btn btn-secondary btn-sm topbar-action-btn"
             style={{ height: '34px', fontSize: '0.78rem', gap: '0.45rem' }}
             title="Quick command (Ctrl+K)"
+            aria-label="Quick jump"
           >
-            <Search size={13} />
-            <span>Quick jump</span>
+            <Search size={14} />
+            <span className="topbar-btn-label">Quick jump</span>
             <kbd
+              className="topbar-kbd"
               style={{
                 fontSize: '0.68rem',
                 padding: '1px 5px',
@@ -59,7 +61,7 @@ export const Topbar: React.FC<TopbarProps> = ({ title, onToggleSidebar, onOpenCo
           type="button"
           onClick={toggleTheme}
           className="btn-icon btn-secondary"
-          style={{ width: '34px', height: '34px' }}
+          style={{ width: '34px', height: '34px', flexShrink: 0 }}
           title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           aria-label="Toggle theme"
         >
@@ -68,12 +70,13 @@ export const Topbar: React.FC<TopbarProps> = ({ title, onToggleSidebar, onOpenCo
 
         <button
           onClick={logout}
-          className="btn btn-secondary btn-sm"
+          className="btn btn-secondary btn-sm topbar-action-btn"
           style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           title={`Signed in as ${user?.email}`}
+          aria-label="Sign out"
         >
           <LogOut size={14} />
-          <span>Sign out</span>
+          <span className="topbar-btn-label">Sign out</span>
         </button>
       </div>
     </header>

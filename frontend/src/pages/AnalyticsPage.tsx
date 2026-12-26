@@ -8,6 +8,12 @@ import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { useToast } from '../context/ToastContext';
 import { RefreshCw, Download } from 'lucide-react';
 
+const csvCell = (value: string | number): string => {
+  const str = String(value);
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
+
 export const AnalyticsPage: React.FC = () => {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [applications, setApplications] = useState<ApplicationRead[]>([]);
@@ -20,26 +26,26 @@ export const AnalyticsPage: React.FC = () => {
   const handleExportCsv = async () => {
     setIsExporting(true);
     try {
-      const res = await applicationsApi.getApplications({ page: 1, limit: 100, sort_by: 'id', order: 'asc' });
+      const allApps = await applicationsApi.getAllApplications({ sort_by: 'id', order: 'asc' });
       const headers = ['ID', 'Company', 'Role', 'Salary', 'Status'];
-      const rows = res.items.map((app) => [
+      const rows = allApps.map((app) => [
         app.id,
-        `"${app.company.replace(/"/g, '""')}"`,
-        `"${app.role.replace(/"/g, '""')}"`,
+        csvCell(app.company),
+        csvCell(app.role),
         app.salary,
-        app.status,
+        csvCell(app.status),
       ]);
       const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'careertrack-applications.csv';
+      link.download = 'joblog-applications.csv';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      showSuccess('CSV exported', `Downloaded ${res.items.length} applications.`);
+      showSuccess('CSV exported', `Downloaded ${allApps.length} applications.`);
     } catch (err: any) {
       showError('Export failed', err.message || 'Could not export applications.');
     } finally {
@@ -51,12 +57,12 @@ export const AnalyticsPage: React.FC = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const [res, appsRes] = await Promise.all([
+      const [res, allApps] = await Promise.all([
         analyticsApi.getAnalytics(),
-        applicationsApi.getApplications({ page: 1, limit: 100, sort_by: 'id', order: 'desc' }),
+        applicationsApi.getAllApplications({ sort_by: 'id', order: 'desc' }),
       ]);
       setData(res);
-      setApplications(appsRes.items);
+      setApplications(allApps);
     } catch (err: any) {
       setError(err.message || 'Failed to load analytics.');
       showError('Analytics Sync Failed', err.message);
@@ -162,7 +168,7 @@ export const AnalyticsPage: React.FC = () => {
       {data && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Top 3-column summary row (matches Figma Analytics) */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1.25rem' }}>
             {/* Salary Benchmark Card */}
             <div className="card">
               <div className="card-header">
@@ -181,21 +187,23 @@ export const AnalyticsPage: React.FC = () => {
                 <div style={{ position: 'relative', width: '104px', height: '104px', flexShrink: 0 }}>
                   <svg width="104" height="104" viewBox="0 0 120 120">
                     <circle cx="60" cy="60" r="48" fill="none" stroke="var(--bg-subtle)" strokeWidth="12" />
-                    <circle
-                      cx="60"
-                      cy="60"
-                      r="48"
-                      fill="none"
-                      stroke="var(--accent)"
-                      strokeWidth="12"
-                      strokeDasharray={`${(data.success_rate / 100) * 301.6} 301.6`}
-                      strokeLinecap="round"
-                      style={{
-                        transform: 'rotate(-90deg)',
-                        transformOrigin: '50% 50%',
-                        transition: 'stroke-dasharray 0.5s ease',
-                      }}
-                    />
+                    {data.success_rate > 0 && (
+                      <circle
+                        cx="60"
+                        cy="60"
+                        r="48"
+                        fill="none"
+                        stroke="var(--accent)"
+                        strokeWidth="12"
+                        strokeDasharray={`${(data.success_rate / 100) * 301.6} 301.6`}
+                        strokeLinecap="round"
+                        style={{
+                          transform: 'rotate(-90deg)',
+                          transformOrigin: '50% 50%',
+                          transition: 'stroke-dasharray 0.5s ease',
+                        }}
+                      />
+                    )}
                   </svg>
                 </div>
 
@@ -278,7 +286,7 @@ export const AnalyticsPage: React.FC = () => {
           </div>
 
           {/* Bottom 2-column charts */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.25rem' }}>
             {roleBreakdown.length > 0 && (
               <div className="card">
                 <div className="card-header">

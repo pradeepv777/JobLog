@@ -218,7 +218,7 @@ export const InterviewsPage: React.FC = () => {
           }}
         />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '1.25rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: '1.25rem' }}>
           {displayedInterviews.map((inv) => (
             <InterviewCard
               key={inv.id}
