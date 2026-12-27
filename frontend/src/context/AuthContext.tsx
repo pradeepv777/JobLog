@@ -3,7 +3,6 @@ import { authApi } from '../api/auth';
 import { setToken, removeToken, setOnUnauthorized } from '../api/client';
 import { RegisterRequest } from '../types/auth';
 import { useToast } from './ToastContext';
-import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 
 interface UserInfo {
   email: string;
@@ -25,7 +24,6 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserInfo | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isSigningOut, setIsSigningOut] = useState<boolean>(false);
   const { showError } = useToast();
 
   const clearSession = useCallback(() => {
@@ -34,14 +32,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const logout = useCallback(() => {
-    if (isSigningOut) return;
-    setIsSigningOut(true);
-    const delay = new Promise<void>((resolve) => window.setTimeout(resolve, 450));
-    Promise.all([authApi.logout().catch(() => {}), delay]).finally(() => {
-      clearSession();
-      setIsSigningOut(false);
-    });
-  }, [clearSession, isSigningOut]);
+    try {
+      sessionStorage.setItem('joblog_signed_out_loader', '1');
+    } catch {
+      // Ignore storage errors
+    }
+    authApi.logout().catch(() => {});
+    clearSession();
+  }, [clearSession]);
 
   useEffect(() => {
     // Only notify session expiry if a user was signed in
@@ -100,21 +98,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }}
     >
       {children}
-      {isSigningOut && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 9999,
-            background: 'var(--bg-main)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <LoadingSpinner message="Signing out..." />
-        </div>
-      )}
     </AuthContext.Provider>
   );
 };
