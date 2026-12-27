@@ -1,5 +1,5 @@
-from sqlalchemy import Column, Integer, String
-from sqlalchemy.orm import relationship
+from sqlalchemy import Column, Integer, LargeBinary, String
+from sqlalchemy.orm import deferred, relationship
 
 from app.database import Base
 
@@ -12,6 +12,7 @@ class User(Base):
     email = Column(String, unique=True, nullable=False, index=True)
     hashed_password = Column(String, nullable=False)
     resume_path = Column(String, nullable=True)
+    resume_data = deferred(Column(LargeBinary, nullable=True))
     # One to many relation
     # One User -> Many Applications
     applications = relationship(

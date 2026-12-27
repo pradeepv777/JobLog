@@ -1,5 +1,5 @@
-from sqlalchemy import Column, Date, Integer, String, Text, ForeignKey
-from sqlalchemy.orm import relationship
+from sqlalchemy import Column, Date, ForeignKey, Integer, LargeBinary, String, Text
+from sqlalchemy.orm import deferred, relationship
 
 from app.database import Base
 
@@ -14,6 +14,7 @@ class Application(Base):
     salary = Column(Integer, nullable=False)
     status = Column(String, nullable=False)
     resume_path = Column(String, nullable=True)
+    resume_data = deferred(Column(LargeBinary, nullable=True))
     job_description = Column(Text, nullable=True)
     job_url = Column(String(500), nullable=True)
     location = Column(String(120), nullable=True)
