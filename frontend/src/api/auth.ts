@@ -62,4 +62,8 @@ export const authApi = {
   deleteAccount: async (): Promise<void> => {
     await request<void>('/auth/account', { method: 'DELETE' });
   },
+
+  logout: async (): Promise<void> => {
+    await request<void>('/auth/logout', { method: 'POST', skipAuthRedirect: true });
+  },
 };

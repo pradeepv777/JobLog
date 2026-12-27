@@ -5,7 +5,7 @@ import secrets
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -30,6 +30,7 @@ from app.auth.jwt_handler import create_access_token
 from app.models.application import Application
 from app.models.interview import Interview
 from app.models.password_reset import PasswordResetToken
+from app.models.refresh_token import RefreshToken
 from app.models.user import User
 from app.routers.resume import _delete_stored_file
 
@@ -89,6 +90,46 @@ def register(
     return RegisterResponse(message="User registered successfully")
 
 
+def _set_auth_cookies(response: Response, access_token: str, raw_refresh: str, remember_me: bool = True) -> None:
+    access_max_age = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    refresh_max_age = settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 3600 if remember_me else None
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        httponly=True,
+        secure=settings.COOKIE_SECURE,
+        samesite="lax",
+        path="/",
+        max_age=access_max_age if remember_me else None,
+    )
+    response.set_cookie(
+        key="refresh_token",
+        value=raw_refresh,
+        httponly=True,
+        secure=settings.COOKIE_SECURE,
+        samesite="lax",
+        path="/auth",
+        max_age=refresh_max_age,
+    )
+
+
+def _clear_auth_cookies(response: Response) -> None:
+    response.delete_cookie("access_token", path="/", httponly=True, samesite="lax", secure=settings.COOKIE_SECURE)
+    response.delete_cookie("refresh_token", path="/auth", httponly=True, samesite="lax", secure=settings.COOKIE_SECURE)
+
+
+def _issue_refresh_token(db: Session, user_id: int) -> str:
+    raw = secrets.token_urlsafe(32)
+    db.add(
+        RefreshToken(
+            user_id=user_id,
+            token_hash=_hash_reset_token(raw),
+            expires_at=datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+        )
+    )
+    return raw
+
+
 @router.post(
     "/login",
     response_model=TokenResponse # token response model
@@ -96,6 +137,7 @@ def register(
 @limiter.limit("5/minute") # rate limiting
 def login(
     request: Request, # for rate limiting track ip
+    response: Response,
     form_data: OAuth2PasswordRequestForm = Depends(), # for login credentials
     db: Session = Depends(get_db)
 ):
@@ -111,16 +153,73 @@ def login(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
         )
-    # create jwt token and return it after verification
-    access_token = create_access_token(
-        data={"sub": str(db_user.id)}
-        # ex. {"sub": "1"}  
-    )
+    access_token = create_access_token(data={"sub": str(db_user.id)})
+    raw_refresh = _issue_refresh_token(db, db_user.id)
+    db.commit()
+    _set_auth_cookies(response, access_token, raw_refresh, remember_me=True)
 
     return TokenResponse(
         access_token=access_token,
         token_type="bearer"
     )
+
+
+@router.post("/refresh", response_model=TokenResponse, summary="Rotate refresh token and issue new access cookie")
+def refresh_session(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    raw_refresh = request.cookies.get("refresh_token")
+    if not raw_refresh:
+        _clear_auth_cookies(response)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token missing")
+
+    now = datetime.now(timezone.utc)
+    row = (
+        db.query(RefreshToken)
+        .filter(
+            RefreshToken.token_hash == _hash_reset_token(raw_refresh),
+            RefreshToken.revoked_at.is_(None),
+        )
+        .first()
+    )
+    if not row:
+        _clear_auth_cookies(response)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
+
+    expires_at = row.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at < now:
+        row.revoked_at = now
+        db.commit()
+        _clear_auth_cookies(response)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token expired")
+
+    # Rotate refresh token on every use
+    row.revoked_at = now
+    new_access = create_access_token(data={"sub": str(row.user_id)})
+    new_refresh = _issue_refresh_token(db, row.user_id)
+    db.commit()
+    _set_auth_cookies(response, new_access, new_refresh, remember_me=True)
+    return TokenResponse(access_token=new_access, token_type="bearer")
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Revoke refresh token and clear auth cookies")
+def logout_session(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    raw_refresh = request.cookies.get("refresh_token")
+    if raw_refresh:
+        db.query(RefreshToken).filter(
+            RefreshToken.token_hash == _hash_reset_token(raw_refresh),
+            RefreshToken.revoked_at.is_(None),
+        ).update({RefreshToken.revoked_at: datetime.now(timezone.utc)}, synchronize_session=False)
+        db.commit()
+    _clear_auth_cookies(response)
 
 
 @router.get("/me", response_model=UserRead, summary="Get current authenticated user")
@@ -266,6 +365,7 @@ def reset_password(
     summary="Permanently delete current user account and all associated data",
 )
 def delete_account(
+    response: Response,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -278,6 +378,9 @@ def delete_account(
     file_paths = [current_user.resume_path, *(app.resume_path for app in apps)]
 
     try:
+        db.query(RefreshToken).filter(
+            RefreshToken.user_id == current_user.id
+        ).delete(synchronize_session=False)
         db.query(PasswordResetToken).filter(
             PasswordResetToken.user_id == current_user.id
         ).delete(synchronize_session=False)
@@ -296,3 +399,4 @@ def delete_account(
 
     for path in file_paths:
         _delete_stored_file(path)
+    _clear_auth_cookies(response)

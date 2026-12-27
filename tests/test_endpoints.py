@@ -383,3 +383,40 @@ def test_ats_synonym_matching():
     assert "postgresql" in res["matched_keywords"]
     assert "rust" in res["missing_keywords"]
     assert res["match_score"] == 75
+
+
+def test_cookie_auth_refresh_rotation_and_logout(client):
+    client.post(
+        "/auth/register",
+        json={"name": "Cookie User", "email": "cookie@example.com", "password": "securepassword123"},
+    )
+    login_res = client.post(
+        "/auth/login",
+        data={"username": "cookie@example.com", "password": "securepassword123"},
+    )
+    assert login_res.status_code == 200
+    assert "access_token" in client.cookies
+    assert "refresh_token" in client.cookies
+    old_refresh = client.cookies.get("refresh_token")
+
+    # Cookie-only GET /auth/me works without Authorization header
+    me = client.get("/auth/me")
+    assert me.status_code == 200
+    assert me.json()["email"] == "cookie@example.com"
+
+    # Refresh rotates refresh token
+    ref = client.post("/auth/refresh")
+    assert ref.status_code == 200
+    new_refresh = client.cookies.get("refresh_token")
+    assert new_refresh and new_refresh != old_refresh
+
+    # Old refresh token is rejected
+    client.cookies.set("refresh_token", old_refresh, path="/auth")
+    bad_ref = client.post("/auth/refresh")
+    assert bad_ref.status_code == 401
+
+    # Logout clears cookies
+    client.cookies.set("refresh_token", new_refresh, path="/auth")
+    lo = client.post("/auth/logout")
+    assert lo.status_code == 204
+    assert "access_token" not in client.cookies

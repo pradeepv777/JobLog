@@ -24,9 +24,11 @@ export const getToken = (): string | null => {
 };
 
 export const setToken = (token: string, rememberMe: boolean = true): void => {
+  // Cookies are authoritative; clear any legacy Web Storage tokens
+  void token;
+  void rememberMe;
   localStorage.removeItem('access_token');
   sessionStorage.removeItem('access_token');
-  (rememberMe ? localStorage : sessionStorage).setItem('access_token', token);
 };
 
 const CACHE_TTL_MS = 60_000;
@@ -62,6 +64,25 @@ export const removeToken = (): void => {
   sessionStorage.removeItem('access_token');
   localStorage.removeItem('user_meta');
   sessionStorage.removeItem('user_meta');
+};
+
+let refreshPromise: Promise<boolean> | null = null;
+const trySilentRefresh = async (): Promise<boolean> => {
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = (async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+      return res.ok;
+    } catch {
+      return false;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+  return refreshPromise;
 };
 
 interface RequestOptions extends RequestInit {
@@ -142,13 +163,25 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
   const exec = (async (): Promise<T> => {
     updateInFlight(1);
     try {
-      const response = await fetch(url, {
+      let response = await fetch(url, {
         ...fetchOptions,
+        credentials: 'include',
         headers,
       });
 
+      if (response.status === 401 && !skipAuthRedirect) {
+        const refreshed = await trySilentRefresh();
+        if (refreshed) {
+          response = await fetch(url, {
+            ...fetchOptions,
+            credentials: 'include',
+            headers,
+          });
+        }
+      }
+
       if (response.status === 401) {
-        if (!skipAuthRedirect && token) {
+        if (!skipAuthRedirect) {
           handleUnauthorized();
           throw new ApiError('Your session has expired. Please log in again.', 401);
         }
@@ -222,14 +255,17 @@ export async function downloadFile(endpoint: string, defaultFilename: string = '
 
   updateInFlight(1);
   try {
-    const response = await fetch(url, { headers });
+    let response = await fetch(url, { headers, credentials: 'include' });
+    if (response.status === 401) {
+      const refreshed = await trySilentRefresh();
+      if (refreshed) {
+        response = await fetch(url, { headers, credentials: 'include' });
+      }
+    }
 
     if (response.status === 401) {
-      if (token) {
-        handleUnauthorized();
-        throw new ApiError('Your session has expired. Please log in again.', 401);
-      }
-      throw new ApiError('Please sign in to download this file.', 401);
+      handleUnauthorized();
+      throw new ApiError('Your session has expired. Please log in again.', 401);
     }
 
     if (!response.ok) {
@@ -255,16 +291,23 @@ export async function fetchBlobUrl(endpoint: string, errorMessage: string = 'Cou
   const token = getToken();
   updateInFlight(1);
   try {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    let response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      credentials: 'include',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
+    if (response.status === 401) {
+      const refreshed = await trySilentRefresh();
+      if (refreshed) {
+        response = await fetch(`${API_BASE_URL}${endpoint}`, {
+          credentials: 'include',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+      }
+    }
 
     if (response.status === 401) {
-      if (token) {
-        handleUnauthorized();
-        throw new ApiError('Your session has expired. Please log in again.', 401);
-      }
-      throw new ApiError('Please sign in to view this file.', 401);
+      handleUnauthorized();
+      throw new ApiError('Your session has expired. Please log in again.', 401);
     }
 
     if (!response.ok) {

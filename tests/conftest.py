@@ -38,6 +38,7 @@ os.environ.setdefault("ALGORITHM", "HS256")
 os.environ.setdefault("ACCESS_TOKEN_EXPIRE_MINUTES", "30")
 os.environ.setdefault("ALLOWED_ORIGINS", "http://localhost:5173")
 os.environ.setdefault("UPLOAD_DIR", "uploads/resumes")
+os.environ.setdefault("COOKIE_SECURE", "false")
 
 # ---------------------------------------------------------------------------
 # Import app components AFTER env vars are set
