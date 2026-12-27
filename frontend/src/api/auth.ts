@@ -36,6 +36,29 @@ export const authApi = {
     return request<AuthUser>('/auth/me');
   },
 
+  changePassword: async (current_password: string, new_password: string): Promise<{ message: string }> => {
+    return request<{ message: string }>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password, new_password }),
+    });
+  },
+
+  forgotPassword: async (email: string): Promise<{ message: string }> => {
+    return request<{ message: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+      skipAuthRedirect: true,
+    });
+  },
+
+  resetPassword: async (token: string, new_password: string): Promise<{ message: string }> => {
+    return request<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, new_password }),
+      skipAuthRedirect: true,
+    });
+  },
+
   deleteAccount: async (): Promise<void> => {
     await request<void>('/auth/account', { method: 'DELETE' });
   },

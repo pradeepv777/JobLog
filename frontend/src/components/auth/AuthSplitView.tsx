@@ -198,14 +198,19 @@ export const AuthSplitView: React.FC<AuthSplitViewProps> = ({ defaultMode }) => 
             </div>
 
             {!isRegister && (
-              <label className="joblog-remember">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                />
-                <span>Remember me</span>
-              </label>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                <label className="joblog-remember">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                  />
+                  <span>Remember me</span>
+                </label>
+                <Link to="/forgot-password" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#354d9b', textDecoration: 'none' }}>
+                  Forgot password?
+                </Link>
+              </div>
             )}
 
             <button type="submit" className="joblog-auth-submit" disabled={isSubmitting}>

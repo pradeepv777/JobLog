@@ -284,3 +284,43 @@ def test_delete_account_removes_user_and_data(client, auth_headers):
 
     me_resp = client.get("/auth/me", headers=auth_headers)
     assert me_resp.status_code == 401
+
+
+def test_change_password_and_reset_flow(client, auth_headers):
+    from unittest.mock import patch
+
+    bad = client.post(
+        "/auth/change-password",
+        json={"current_password": "wrongpassword", "new_password": "NewPassword123!"},
+        headers=auth_headers,
+    )
+    assert bad.status_code == 400
+
+    ok = client.post(
+        "/auth/change-password",
+        json={"current_password": "securepassword123", "new_password": "NewPassword123!"},
+        headers=auth_headers,
+    )
+    assert ok.status_code == 200
+
+    # Forgot password returns generic 200 for unknown emails too
+    unknown = client.post("/auth/forgot-password", json={"email": "nobody@example.com"})
+    assert unknown.status_code == 200
+
+    sent_urls = []
+    with patch("app.routers.auth._send_reset_email", side_effect=lambda _to, url: sent_urls.append(url)):
+        me = client.get("/auth/me", headers=auth_headers).json()
+        fp = client.post("/auth/forgot-password", json={"email": me["email"]})
+        assert fp.status_code == 200
+    assert len(sent_urls) == 1
+    raw_token = sent_urls[0].split("token=")[1]
+
+    rst = client.post("/auth/reset-password", json={"token": raw_token, "new_password": "ResetPassword99!"})
+    assert rst.status_code == 200
+
+    # Token is single-use
+    reuse = client.post("/auth/reset-password", json={"token": raw_token, "new_password": "AnotherPassword88!"})
+    assert reuse.status_code == 400
+
+    login_ok = client.post("/auth/login", data={"username": me["email"], "password": "ResetPassword99!"})
+    assert login_ok.status_code == 200

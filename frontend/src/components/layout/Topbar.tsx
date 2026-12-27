@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PanelLeftOpen, LogOut, Moon, Sun, Search, Settings, Trash2, User } from 'lucide-react';
+import { PanelLeftOpen, LogOut, Moon, Sun, Search, Settings, Trash2, User, KeyRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { DeleteAccountDialog } from '../ui/DeleteAccountDialog';
+import { ChangePasswordModal } from '../ui/ChangePasswordModal';
 
 interface TopbarProps {
   title: string;
@@ -17,6 +18,7 @@ export const Topbar: React.FC<TopbarProps> = ({ title, onToggleSidebar, onOpenCo
   const { theme, toggleTheme } = useTheme();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -140,6 +142,18 @@ export const Topbar: React.FC<TopbarProps> = ({ title, onToggleSidebar, onOpenCo
                 className="settings-menu-item"
                 onClick={() => {
                   setSettingsOpen(false);
+                  setChangePasswordOpen(true);
+                }}
+              >
+                <KeyRound size={15} />
+                <span>Change password</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="settings-menu-item"
+                onClick={() => {
+                  setSettingsOpen(false);
                   logout();
                 }}
               >
@@ -164,6 +178,10 @@ export const Topbar: React.FC<TopbarProps> = ({ title, onToggleSidebar, onOpenCo
         </div>
       </div>
 
+      <ChangePasswordModal
+        isOpen={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
+      />
       <DeleteAccountDialog
         isOpen={confirmDeleteOpen}
         onClose={() => setConfirmDeleteOpen(false)}

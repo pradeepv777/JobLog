@@ -11,6 +11,9 @@ from .user import (
     UserRead,
     RegisterResponse,
     TokenResponse,
+    ChangePasswordRequest,
+    ForgotPasswordRequest,
+    ResetPasswordRequest,
 )
 
 from .interview import (

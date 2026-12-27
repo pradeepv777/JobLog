@@ -1,6 +1,14 @@
 from pydantic import BaseModel, EmailStr, field_validator
 
 
+def _validate_password_bounds(v: str) -> str:
+    if len(v) < 8:
+        raise ValueError("Password must be at least 8 characters")
+    if len(v.encode("utf-8")) > 72:
+        raise ValueError("Password must be at most 72 bytes")
+    return v
+
+
 class UserCreate(BaseModel):
     name: str
     email: EmailStr
@@ -19,11 +27,31 @@ class UserCreate(BaseModel):
     @field_validator("password")
     @classmethod  # refers to UserCreate class itself
     def password_length_bounds(cls, v: str) -> str:
-        if len(v) < 8:
-            raise ValueError("Password must be at least 8 characters")
-        if len(v.encode("utf-8")) > 72:
-            raise ValueError("Password must be at most 72 bytes")
-        return v
+        return _validate_password_bounds(v)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def new_password_length_bounds(cls, v: str) -> str:
+        return _validate_password_bounds(v)
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def new_password_length_bounds(cls, v: str) -> str:
+        return _validate_password_bounds(v)
 
 
 class UserRead(BaseModel):

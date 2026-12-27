@@ -1,3 +1,10 @@
+import hashlib
+import json
+import logging
+import secrets
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from slowapi import Limiter
@@ -5,16 +12,29 @@ from slowapi.util import get_remote_address
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app import models
-from app.schemas import UserCreate, UserRead, RegisterResponse, TokenResponse
+from app.schemas import (
+    UserCreate,
+    UserRead,
+    RegisterResponse,
+    TokenResponse,
+    ChangePasswordRequest,
+    ForgotPasswordRequest,
+    ResetPasswordRequest,
+)
 from app.auth.dependencies import get_current_user
 from app.auth.hashing import hash_password, verify_password
 from app.auth.jwt_handler import create_access_token
 from app.models.application import Application
 from app.models.interview import Interview
+from app.models.password_reset import PasswordResetToken
 from app.models.user import User
 from app.routers.resume import _delete_stored_file
+
+logger = logging.getLogger(__name__)
+RESET_TOKEN_TTL_MINUTES = 15
 
 # shortcut: in-memory rate-limit storage resets on restart and is per worker; switch to Redis when scaling past 1 worker.
 limiter = Limiter(key_func=get_remote_address)
@@ -108,6 +128,138 @@ def get_me(current_user: User = Depends(get_current_user)):
     return current_user
 
 
+def _hash_reset_token(raw_token: str) -> str:
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+def _send_reset_email(to_email: str, reset_url: str) -> None:
+    if not settings.RESEND_API_KEY:
+        logger.warning("RESEND_API_KEY is not set; skipping password reset email to %s", to_email)
+        return
+    payload = json.dumps({
+        "from": settings.RESEND_FROM_EMAIL,
+        "to": [to_email],
+        "subject": "Reset your JobLog password",
+        "text": (
+            f"Reset your JobLog password using this link (expires in {RESET_TOKEN_TTL_MINUTES} minutes):\n\n"
+            f"{reset_url}\n\n"
+            "If you did not request this, you can safely ignore this email."
+        ),
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {settings.RESEND_API_KEY}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            resp.read()
+    except Exception as exc:
+        logger.error("Failed to send password reset email via Resend: %s", exc)
+
+
+@router.post("/change-password", summary="Change current user password")
+def change_password(
+    payload: ChangePasswordRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not verify_password(payload.current_password, current_user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect",
+        )
+    if payload.new_password == payload.current_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be different from your current password",
+        )
+    current_user.hashed_password = hash_password(payload.new_password)
+    db.commit()
+    return {"message": "Password updated successfully"}
+
+
+@router.post("/forgot-password", summary="Request a password reset email")
+@limiter.limit("5/minute")
+def forgot_password(
+    request: Request,
+    payload: ForgotPasswordRequest,
+    db: Session = Depends(get_db),
+):
+    generic = {"message": "If an account exists for that email, a reset link has been sent."}
+    email = payload.email.strip().lower()
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        return generic
+
+    now = datetime.now(timezone.utc)
+    db.query(PasswordResetToken).filter(
+        PasswordResetToken.user_id == user.id,
+        PasswordResetToken.used_at.is_(None),
+    ).update({PasswordResetToken.used_at: now}, synchronize_session=False)
+
+    raw_token = secrets.token_urlsafe(32)
+    db.add(
+        PasswordResetToken(
+            user_id=user.id,
+            token_hash=_hash_reset_token(raw_token),
+            expires_at=now + timedelta(minutes=RESET_TOKEN_TTL_MINUTES),
+        )
+    )
+    db.commit()
+
+    reset_url = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={raw_token}"
+    _send_reset_email(user.email, reset_url)
+    return generic
+
+
+@router.post("/reset-password", summary="Reset password using a valid reset token")
+@limiter.limit("10/minute")
+def reset_password(
+    request: Request,
+    payload: ResetPasswordRequest,
+    db: Session = Depends(get_db),
+):
+    now = datetime.now(timezone.utc)
+    token_row = (
+        db.query(PasswordResetToken)
+        .filter(
+            PasswordResetToken.token_hash == _hash_reset_token(payload.token),
+            PasswordResetToken.used_at.is_(None),
+        )
+        .first()
+    )
+    if not token_row:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset link",
+        )
+    expires_at = token_row.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at < now:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset link",
+        )
+
+    user = db.query(User).filter(User.id == token_row.user_id).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset link",
+        )
+
+    user.hashed_password = hash_password(payload.new_password)
+    token_row.used_at = now
+    db.commit()
+    return {"message": "Password reset successfully. You can now sign in."}
+
+
 @router.delete(
     "/account",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -126,6 +278,9 @@ def delete_account(
     file_paths = [current_user.resume_path, *(app.resume_path for app in apps)]
 
     try:
+        db.query(PasswordResetToken).filter(
+            PasswordResetToken.user_id == current_user.id
+        ).delete(synchronize_session=False)
         if app_ids:
             db.query(Interview).filter(Interview.application_id.in_(app_ids)).delete(
                 synchronize_session=False

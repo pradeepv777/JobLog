@@ -10,15 +10,18 @@ import {
   LogOut,
   Trash2,
   User,
+  KeyRound,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { DeleteAccountDialog } from '../components/ui/DeleteAccountDialog';
+import { ChangePasswordModal } from '../components/ui/ChangePasswordModal';
 
 export const MorePage: React.FC = () => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
 
   return (
     <div className="more-page">
@@ -90,6 +93,15 @@ export const MorePage: React.FC = () => {
             </span>
             <ChevronRight size={17} className="more-row-chevron" />
           </button>
+          <button type="button" className="more-row" onClick={() => setChangePasswordOpen(true)}>
+            <span className="more-row-icon">
+              <KeyRound size={18} />
+            </span>
+            <span className="more-row-text">
+              <span className="more-row-title">Change password</span>
+            </span>
+            <ChevronRight size={17} className="more-row-chevron" />
+          </button>
           <button type="button" className="more-row" onClick={logout}>
             <span className="more-row-icon">
               <LogOut size={18} />
@@ -115,6 +127,10 @@ export const MorePage: React.FC = () => {
         </div>
       </section>
 
+      <ChangePasswordModal
+        isOpen={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
+      />
       <DeleteAccountDialog
         isOpen={confirmDeleteOpen}
         onClose={() => setConfirmDeleteOpen(false)}

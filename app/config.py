@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     # File uploads
     UPLOAD_DIR: str = "uploads/resumes"
 
+    # Email / password reset (Resend HTTP API)
+    RESEND_API_KEY: str = ""
+    RESEND_FROM_EMAIL: str = "JobLog <onboarding@resend.dev>"
+    FRONTEND_URL: str = "https://joblog-p1xm.onrender.com"
+
     @field_validator("SECRET_KEY")
     @classmethod
     def secret_key_must_be_strong(cls, v: str) -> str:
