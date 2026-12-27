@@ -344,7 +344,7 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontWeight: 700, fontSize: '0.86rem' }}>
                   <Sparkles size={15} color="var(--accent)" />
-                  <span>ATS Resume Keyword Match</span>
+                  <span>Keyword Match (Exact + Synonyms)</span>
                 </div>
                 <Button variant="secondary" size="sm" onClick={handleComputeAts} isLoading={isAtsLoading}>
                   {atsResult ? `Score: ${atsResult.match_score}%` : 'Check Match'}
@@ -371,6 +371,32 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({
                     <div style={{ fontSize: '0.76rem', color: 'var(--ats-missing)' }}>
                       <strong>Missing:</strong> {atsResult.missing_keywords.join(', ')}
                     </div>
+                  )}
+                  {app.job_description && (
+                    <details style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                      <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Highlight in job description</summary>
+                      <p style={{ marginTop: '0.45rem', lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>
+                        {app.job_description.split(/(\s+)/).map((part, idx) => {
+                          const clean = part.toLowerCase().replace(/^[^a-z0-9+#.\-/]+|[^a-z0-9+#.\-/]+$/g, '');
+                          const isMatched = atsResult.matched_keywords.includes(clean);
+                          const isMissing = !isMatched && atsResult.missing_keywords.includes(clean);
+                          if (!isMatched && !isMissing) return <React.Fragment key={idx}>{part}</React.Fragment>;
+                          return (
+                            <mark
+                              key={idx}
+                              style={{
+                                background: isMatched ? 'rgba(22, 163, 74, 0.16)' : 'rgba(220, 38, 38, 0.14)',
+                                color: isMatched ? 'var(--ats-matched)' : 'var(--ats-missing)',
+                                borderRadius: '3px',
+                                padding: '0 2px',
+                              }}
+                            >
+                              {part}
+                            </mark>
+                          );
+                        })}
+                      </p>
+                    </details>
                   )}
                 </div>
               )}

@@ -329,16 +329,82 @@ _STOP_WORDS = {
 }
 
 
+_KEYWORD_SYNONYMS: dict[str, set[str]] = {
+    "js": {"javascript"},
+    "javascript": {"js"},
+    "ts": {"typescript"},
+    "typescript": {"ts"},
+    "py": {"python"},
+    "python": {"py"},
+    "k8s": {"kubernetes"},
+    "kubernetes": {"k8s"},
+    "postgres": {"postgresql", "psql"},
+    "postgresql": {"postgres", "psql"},
+    "mongo": {"mongodb"},
+    "mongodb": {"mongo"},
+    "react": {"reactjs", "react.js"},
+    "reactjs": {"react", "react.js"},
+    "node": {"nodejs", "node.js"},
+    "nodejs": {"node", "node.js"},
+    "vue": {"vuejs", "vue.js"},
+    "vuejs": {"vue", "vue.js"},
+    "next": {"nextjs", "next.js"},
+    "nextjs": {"next", "next.js"},
+    "ci/cd": {"cicd"},
+    "cicd": {"ci/cd"},
+    "rest": {"restful"},
+    "restful": {"rest"},
+    "ml": {"machine learning"},
+    "aws": {"amazon web services"},
+    "gcp": {"google cloud"},
+    "tf": {"terraform"},
+    "terraform": {"tf"},
+}
+
+MAX_ATS_KEYWORDS = 60
+
+
 def _extract_keywords(text: str) -> list[str]:
-    tokens = re.findall(r"[a-zA-Z][a-zA-Z0-9+#.\-]{1,}", text.lower())
+    tokens = re.findall(r"[a-zA-Z][a-zA-Z0-9+#.\-/]{1,}", text.lower())
     seen: list[str] = []
     for tok in tokens:
-        clean = tok.strip(".-")
+        clean = tok.strip(".-/")
         if len(clean) < 2 or clean in _STOP_WORDS:
             continue
         if clean not in seen:
             seen.append(clean)
     return seen
+
+
+def _keyword_matches(kw: str, resume_tokens: set[str], resume_text: str) -> bool:
+    candidates = {kw, *_KEYWORD_SYNONYMS.get(kw, ())}
+    for cand in candidates:
+        if cand in resume_tokens or re.search(rf"\b{re.escape(cand)}\b", resume_text):
+            return True
+    return False
+
+
+def _compute_ats_match(resume_text: str, job_description: str) -> dict:
+    lower_resume = resume_text.lower()
+    resume_tokens = set(_extract_keywords(lower_resume))
+    jd_keywords = _extract_keywords(job_description)[:MAX_ATS_KEYWORDS]
+    if not jd_keywords:
+        return {
+            "match_score": 0,
+            "matched_keywords": [],
+            "missing_keywords": [],
+            "total_keywords": 0,
+        }
+
+    matched = [kw for kw in jd_keywords if _keyword_matches(kw, resume_tokens, lower_resume)]
+    missing = [kw for kw in jd_keywords if kw not in matched]
+    score = round((len(matched) / len(jd_keywords)) * 100)
+    return {
+        "match_score": score,
+        "matched_keywords": matched[:25],
+        "missing_keywords": missing[:25],
+        "total_keywords": len(jd_keywords),
+    }
 
 
 @router.get(
@@ -388,24 +454,4 @@ def get_application_ats_match(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Could not read PDF text. Ensure the file is a valid, unencrypted PDF."
         )
-    resume_tokens = set(_extract_keywords(resume_text))
-
-    jd_keywords = _extract_keywords(application.job_description)[:40]
-    if not jd_keywords:
-        return {
-            "match_score": 0,
-            "matched_keywords": [],
-            "missing_keywords": [],
-            "total_keywords": 0,
-        }
-
-    matched = [kw for kw in jd_keywords if kw in resume_tokens or kw in resume_text]
-    missing = [kw for kw in jd_keywords if kw not in matched]
-    score = round((len(matched) / len(jd_keywords)) * 100)
-
-    return {
-        "match_score": score,
-        "matched_keywords": matched[:20],
-        "missing_keywords": missing[:20],
-        "total_keywords": len(jd_keywords),
-    }
+    return _compute_ats_match(resume_text, application.job_description)

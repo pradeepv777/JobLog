@@ -369,3 +369,17 @@ def test_application_optional_detail_fields_and_url_validation(client, auth_head
     assert body["location"] == "Remote"
     assert body["applied_date"] == "2026-12-27"
     assert body["notes"] == "Referred by Sam"
+
+
+def test_ats_synonym_matching():
+    from app.routers.resume import _compute_ats_match
+
+    res = _compute_ats_match(
+        resume_text="Experienced with JS, k8s, and postgres pipelines.",
+        job_description="Looking for JavaScript, Kubernetes, PostgreSQL, and Rust.",
+    )
+    assert "javascript" in res["matched_keywords"]
+    assert "kubernetes" in res["matched_keywords"]
+    assert "postgresql" in res["matched_keywords"]
+    assert "rust" in res["missing_keywords"]
+    assert res["match_score"] == 75
