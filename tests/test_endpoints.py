@@ -273,7 +273,7 @@ def test_delete_account_removes_user_and_data(client, auth_headers):
         files={"file": ("cv.pdf", b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n", "application/pdf")},
         headers=auth_headers,
     )
-    assert up_resp.status_code == 200
+    assert up_resp.status_code == 201
     from app.routers.resume import safe_path
     stored_file = safe_path(up_resp.json()["resume_path"])
     assert os.path.exists(stored_file)
