@@ -6,6 +6,10 @@ export interface ApplicationCreate {
   salary: number;
   status: ApplicationStatus;
   job_description?: string | null;
+  job_url?: string | null;
+  location?: string | null;
+  applied_date?: string | null;
+  notes?: string | null;
 }
 
 export interface ApplicationUpdate {
@@ -14,6 +18,10 @@ export interface ApplicationUpdate {
   salary: number;
   status: ApplicationStatus;
   job_description?: string | null;
+  job_url?: string | null;
+  location?: string | null;
+  applied_date?: string | null;
+  notes?: string | null;
 }
 
 export interface ApplicationRead {
@@ -24,6 +32,10 @@ export interface ApplicationRead {
   status: ApplicationStatus;
   resume_path?: string | null;
   job_description?: string | null;
+  job_url?: string | null;
+  location?: string | null;
+  applied_date?: string | null;
+  notes?: string | null;
 }
 
 export interface PaginatedApplicationResponse {

@@ -324,3 +324,48 @@ def test_change_password_and_reset_flow(client, auth_headers):
 
     login_ok = client.post("/auth/login", data={"username": me["email"], "password": "ResetPassword99!"})
     assert login_ok.status_code == 200
+
+
+def test_application_optional_detail_fields_and_url_validation(client, auth_headers):
+    bad_url = client.post(
+        "/applications",
+        json={
+            "company": "BadCo",
+            "role": "Engineer",
+            "salary": 120000,
+            "status": "Applied",
+            "job_url": "javascript:alert(1)",
+        },
+        headers=auth_headers,
+    )
+    assert bad_url.status_code == 422
+
+    created = client.post(
+        "/applications",
+        json={
+            "company": "DetailCo",
+            "role": "Backend Engineer",
+            "salary": 180000,
+            "status": "Applied",
+            "job_url": "https://detailco.example.com/jobs/1",
+            "location": "Remote",
+            "applied_date": "2026-12-27",
+            "notes": "Referred by Sam",
+        },
+        headers=auth_headers,
+    )
+    assert created.status_code == 201
+    app_id = created.json()["id"]
+
+    # Omitting optional fields on PUT must preserve existing values
+    upd = client.put(
+        f"/applications/{app_id}",
+        json={"company": "DetailCo", "role": "Backend Engineer", "salary": 190000, "status": "Interview"},
+        headers=auth_headers,
+    )
+    assert upd.status_code == 200
+    body = upd.json()
+    assert body["job_url"] == "https://detailco.example.com/jobs/1"
+    assert body["location"] == "Remote"
+    assert body["applied_date"] == "2026-12-27"
+    assert body["notes"] == "Referred by Sam"

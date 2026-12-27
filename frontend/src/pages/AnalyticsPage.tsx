@@ -29,13 +29,17 @@ export const AnalyticsPage: React.FC = () => {
     setIsExporting(true);
     try {
       const allApps = await applicationsApi.getAllApplications({ sort_by: 'id', order: 'asc' });
-      const headers = ['ID', 'Company', 'Role', 'Salary', 'Status'];
+      const headers = ['ID', 'Company', 'Role', 'Salary', 'Status', 'Location', 'Applied Date', 'Job URL', 'Notes'];
       const rows = allApps.map((app) => [
         app.id,
         csvCell(app.company),
         csvCell(app.role),
         app.salary,
         csvCell(app.status),
+        csvCell(app.location || ''),
+        csvCell(app.applied_date || ''),
+        csvCell(app.job_url || ''),
+        csvCell(app.notes || ''),
       ]);
       const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

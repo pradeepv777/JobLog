@@ -186,7 +186,60 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({
                 <Badge status={app.status} />
               </div>
             </div>
+
+            {app.location && (
+              <div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-subtle)' }}>
+                  Location
+                </div>
+                <div style={{ fontWeight: 600, fontSize: '0.9rem', marginTop: '0.15rem' }}>{app.location}</div>
+              </div>
+            )}
+
+            {app.applied_date && (
+              <div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-subtle)' }}>
+                  Applied date
+                </div>
+                <div className="tabular-num" style={{ fontWeight: 600, fontSize: '0.9rem', marginTop: '0.15rem' }}>
+                  {app.applied_date}
+                </div>
+              </div>
+            )}
+
+            {app.job_url && /^https?:\/\//i.test(app.job_url) && (
+              <div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-subtle)' }}>
+                  Job posting
+                </div>
+                <a
+                  href={app.job_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ fontWeight: 600, fontSize: '0.86rem', color: 'var(--accent)', display: 'inline-block', marginTop: '0.15rem' }}
+                >
+                  Open link ↗
+                </a>
+              </div>
+            )}
           </div>
+
+          {app.notes && (
+            <div
+              style={{
+                padding: '0.85rem 1rem',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--border-subtle)',
+                backgroundColor: 'var(--bg-card)',
+                marginBottom: '1.25rem',
+              }}
+            >
+              <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-subtle)', marginBottom: '0.25rem' }}>
+                Follow-up notes
+              </div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-main)', whiteSpace: 'pre-wrap' }}>{app.notes}</div>
+            </div>
+          )}
 
           {/* Dedicated Application Resume */}
           <div

@@ -38,6 +38,10 @@ export const ApplicationFormModal: React.FC<ApplicationFormModalProps> = ({
   const [salary, setSalary] = useState('');
   const [status, setStatus] = useState<ApplicationStatus>('Applied');
   const [jobDescription, setJobDescription] = useState('');
+  const [jobUrl, setJobUrl] = useState('');
+  const [location, setLocation] = useState('');
+  const [appliedDate, setAppliedDate] = useState('');
+  const [notes, setNotes] = useState('');
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -48,12 +52,20 @@ export const ApplicationFormModal: React.FC<ApplicationFormModalProps> = ({
       setSalary(initialData.salary.toString());
       setStatus(initialData.status);
       setJobDescription(initialData.job_description || '');
+      setJobUrl(initialData.job_url || '');
+      setLocation(initialData.location || '');
+      setAppliedDate(initialData.applied_date || '');
+      setNotes(initialData.notes || '');
     } else {
       setCompany('');
       setRole('');
       setSalary('');
       setStatus('Applied');
       setJobDescription('');
+      setJobUrl('');
+      setLocation('');
+      setAppliedDate('');
+      setNotes('');
     }
     setResumeFile(null);
     setErrors({});
@@ -107,6 +119,10 @@ export const ApplicationFormModal: React.FC<ApplicationFormModalProps> = ({
       errs.status = 'Status is required';
     }
 
+    if (jobUrl.trim() && !/^https?:\/\/\S+/i.test(jobUrl.trim())) {
+      errs.job_url = 'Job URL must start with http:// or https://';
+    }
+
     // Require a separate resume PDF when adding a new application
     if (!initialData && !resumeFile) {
       errs.resume = 'Attach a resume PDF for this application';
@@ -127,6 +143,10 @@ export const ApplicationFormModal: React.FC<ApplicationFormModalProps> = ({
         salary: parseInt(salary, 10),
         status,
         job_description: jobDescription.trim() || null,
+        job_url: jobUrl.trim() || null,
+        location: location.trim() || null,
+        applied_date: appliedDate || null,
+        notes: notes.trim() || null,
       },
       resumeFile
     );
@@ -219,6 +239,45 @@ export const ApplicationFormModal: React.FC<ApplicationFormModalProps> = ({
             style={{ display: 'none' }}
           />
           {errors.resume && <span className="form-error">{errors.resume}</span>}
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.85rem' }}>
+          <Input
+            label="Location (optional)"
+            placeholder="e.g. Remote, Bengaluru"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+          />
+          <Input
+            label="Applied Date (optional)"
+            type="date"
+            value={appliedDate}
+            onChange={(e) => setAppliedDate(e.target.value)}
+          />
+        </div>
+
+        <Input
+          label="Job URL (optional)"
+          type="url"
+          placeholder="https://company.com/careers/role"
+          value={jobUrl}
+          onChange={(e) => setJobUrl(e.target.value)}
+          error={errors.job_url}
+        />
+
+        <div className="form-group">
+          <label className="form-label" htmlFor="application-notes-input">
+            Follow-up Notes (optional)
+          </label>
+          <textarea
+            id="application-notes-input"
+            className="form-input"
+            placeholder="Referral contact, deadlines, interview takeaways..."
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={2}
+            style={{ height: 'auto', padding: '0.65rem 0.9rem', resize: 'vertical' }}
+          />
         </div>
 
         <div className="form-group">

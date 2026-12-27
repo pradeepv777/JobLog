@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, ForeignKey
+from sqlalchemy import Column, Date, Integer, String, Text, ForeignKey
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -15,6 +15,10 @@ class Application(Base):
     status = Column(String, nullable=False)
     resume_path = Column(String, nullable=True)
     job_description = Column(Text, nullable=True)
+    job_url = Column(String(500), nullable=True)
+    location = Column(String(120), nullable=True)
+    applied_date = Column(Date, nullable=True)
+    notes = Column(Text, nullable=True)
 
     user_id = Column(
         Integer,

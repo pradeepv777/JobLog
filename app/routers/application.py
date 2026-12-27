@@ -42,6 +42,10 @@ def create_application(
         salary=application.salary,
         status=application.status,
         job_description=application.job_description,
+        job_url=application.job_url,
+        location=application.location,
+        applied_date=application.applied_date,
+        notes=application.notes,
         user_id=current_user.id
     )
 
@@ -191,9 +195,10 @@ def update_application(
     application.role = updated_application.role
     application.salary = updated_application.salary
     application.status = updated_application.status
-    # Preserve existing job_description when omitted from the payload
-    if "job_description" in updated_application.model_fields_set:
-        application.job_description = updated_application.job_description
+    # Preserve optional fields when omitted from the payload
+    for field in ("job_description", "job_url", "location", "applied_date", "notes"):
+        if field in updated_application.model_fields_set:
+            setattr(application, field, getattr(updated_application, field))
 
     db.commit()
     db.refresh(application)
