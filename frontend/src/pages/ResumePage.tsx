@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { peekCachedGet } from '../api/client';
 import { resumeApi } from '../api/resume';
 import { ResumeMetadata } from '../types/resume';
 import { ResumeUploader } from '../components/resume/ResumeUploader';
@@ -9,8 +10,9 @@ import { FileText, Check, Upload, Download, Trash2 } from 'lucide-react';
 const MAX_PDF_SIZE = 5 * 1024 * 1024;
 
 export const ResumePage: React.FC = () => {
-  const [resume, setResume] = useState<ResumeMetadata | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const initialResume = peekCachedGet<ResumeMetadata>('/resume');
+  const [resume, setResume] = useState<ResumeMetadata | null>(() => (initialResume?.filename ? initialResume : null));
+  const [isLoading, setIsLoading] = useState<boolean>(() => !initialResume);
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
@@ -18,7 +20,9 @@ export const ResumePage: React.FC = () => {
   const { showSuccess, showError } = useToast();
 
   const fetchResume = useCallback(async () => {
-    setIsLoading(true);
+    if (!peekCachedGet('/resume')) {
+      setIsLoading(true);
+    }
     try {
       const data = await resumeApi.getResume();
       setResume(data.filename ? data : null);

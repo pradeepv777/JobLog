@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { peekCachedGet } from '../api/client';
 import { applicationsApi } from '../api/applications';
-import { ApplicationRead } from '../types/application';
+import { ApplicationRead, PaginatedApplicationResponse } from '../types/application';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Badge } from '../components/ui/Badge';
@@ -16,15 +17,18 @@ interface CompanyGroup {
 }
 
 export const CompaniesPage: React.FC = () => {
-  const [applications, setApplications] = useState<ApplicationRead[]>([]);
+  const initialApps = peekCachedGet<PaginatedApplicationResponse>('/applications?page=1&limit=100&sort_by=company&order=asc');
+  const [applications, setApplications] = useState<ApplicationRead[]>(() => initialApps?.items ?? []);
   const [search, setSearch] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => !initialApps);
   const [error, setError] = useState<string | null>(null);
   const [viewingAppId, setViewingAppId] = useState<number | null>(null);
   const { formatCurrency: formatSalary } = useCurrency();
 
   const fetchCompanies = useCallback(async () => {
-    setIsLoading(true);
+    if (!peekCachedGet('/applications?page=1&limit=100&sort_by=company&order=asc')) {
+      setIsLoading(true);
+    }
     setError(null);
     try {
       const allItems = await applicationsApi.getAllApplications({ sort_by: 'company', order: 'asc' });

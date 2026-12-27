@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { peekCachedGet } from '../api/client';
 import { applicationsApi } from '../api/applications';
 import { interviewsApi } from '../api/interviews';
 import { InterviewRead, InterviewWithAppRead, InterviewCreate, InterviewUpdate } from '../types/interview';
+import { PaginatedApplicationResponse } from '../types/application';
 import { InterviewCard } from '../components/interviews/InterviewCard';
 import { InterviewFormModal } from '../components/interviews/InterviewFormModal';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -12,9 +14,11 @@ import { useToast } from '../context/ToastContext';
 import { CalendarCheck, Plus, Clock, CheckCircle, XCircle } from 'lucide-react';
 
 export const InterviewsPage: React.FC = () => {
-  const [interviews, setInterviews] = useState<InterviewWithAppRead[]>([]);
-  const [hasApplications, setHasApplications] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const initialInterviews = peekCachedGet<InterviewWithAppRead[]>('/interviews');
+  const initialAppsCount = peekCachedGet<PaginatedApplicationResponse>('/applications?page=1&limit=1');
+  const [interviews, setInterviews] = useState<InterviewWithAppRead[]>(() => initialInterviews ?? []);
+  const [hasApplications, setHasApplications] = useState<boolean>(() => (initialAppsCount?.total ?? 0) > 0);
+  const [isLoading, setIsLoading] = useState<boolean>(() => !initialInterviews);
   const [error, setError] = useState<string | null>(null);
 
   // Active filter tab
@@ -29,7 +33,9 @@ export const InterviewsPage: React.FC = () => {
   const { showSuccess, showError } = useToast();
 
   const fetchAllInterviews = useCallback(async () => {
-    setIsLoading(true);
+    if (!peekCachedGet('/interviews')) {
+      setIsLoading(true);
+    }
     setError(null);
     try {
       const [allInterviews, appsRes] = await Promise.all([

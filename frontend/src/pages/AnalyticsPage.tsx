@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { peekCachedGet } from '../api/client';
 import { analyticsApi } from '../api/analytics';
 import { applicationsApi } from '../api/applications';
 import { AnalyticsData } from '../types/analytics';
@@ -16,9 +17,11 @@ const csvCell = (value: string | number): string => {
 };
 
 export const AnalyticsPage: React.FC = () => {
-  const [data, setData] = useState<AnalyticsData | null>(null);
-  const [applications, setApplications] = useState<ApplicationRead[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const initialAnalytics = peekCachedGet<AnalyticsData>('/analytics');
+  const initialApps = peekCachedGet<{ items: ApplicationRead[] }>('/applications?page=1&limit=100&sort_by=id&order=desc');
+  const [data, setData] = useState<AnalyticsData | null>(() => initialAnalytics);
+  const [applications, setApplications] = useState<ApplicationRead[]>(() => initialApps?.items ?? []);
+  const [isLoading, setIsLoading] = useState<boolean>(() => !initialAnalytics);
   const [error, setError] = useState<string | null>(null);
 
   const { showSuccess, showError } = useToast();
@@ -60,7 +63,9 @@ export const AnalyticsPage: React.FC = () => {
   };
 
   const fetchAnalytics = useCallback(async () => {
-    setIsLoading(true);
+    if (!peekCachedGet('/analytics')) {
+      setIsLoading(true);
+    }
     setError(null);
     try {
       const [res, allApps] = await Promise.all([

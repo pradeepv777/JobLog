@@ -17,11 +17,19 @@ export const AppLayout: React.FC = () => {
 
   // Warm tab caches once after sign-in so switching sections is instant
   useEffect(() => {
-    ['/dashboard', '/interviews', '/analytics', '/resume', '/applications?page=1&limit=20&sort_by=id&order=desc'].forEach(
-      (endpoint) => {
-        request(endpoint).catch(() => {});
-      }
-    );
+    [
+      '/dashboard',
+      '/interviews',
+      '/analytics',
+      '/resume',
+      '/applications?page=1&limit=1',
+      '/applications?page=1&limit=10&sort_by=id&order=asc',
+      '/applications?page=1&limit=20&sort_by=id&order=desc',
+      '/applications?page=1&limit=100&sort_by=company&order=asc',
+      '/applications?page=1&limit=100&sort_by=id&order=desc',
+    ].forEach((endpoint) => {
+      request(endpoint).catch(() => {});
+    });
   }, []);
 
   const handleToggleSidebar = () => {

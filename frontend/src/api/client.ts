@@ -53,6 +53,14 @@ export const subscribeNetworkBusy = (cb: NetworkBusyListener): (() => void) => {
   };
 };
 
+export const peekCachedGet = <T>(endpoint: string): T | null => {
+  const cached = getCache.get(endpoint);
+  if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+    return cached.data as T;
+  }
+  return null;
+};
+
 export const clearApiCache = (): void => {
   getCache.clear();
   inFlightGets.clear();
@@ -132,7 +140,7 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
   const { isFormData, skipAuthRedirect, ...fetchOptions } = options;
   const method = (fetchOptions.method || 'GET').toUpperCase();
   const token = skipAuthRedirect ? null : getToken();
-  const cacheable = method === 'GET' && Boolean(token);
+  const cacheable = method === 'GET' && !skipAuthRedirect && endpoint !== '/auth/me';
 
   if (cacheable) {
     const cached = getCache.get(endpoint);

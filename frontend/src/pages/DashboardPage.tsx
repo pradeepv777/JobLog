@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { peekCachedGet } from '../api/client';
 import { dashboardApi } from '../api/dashboard';
 import { applicationsApi } from '../api/applications';
 import { interviewsApi } from '../api/interviews';
 import { resumeApi } from '../api/resume';
 import { DashboardData } from '../types/dashboard';
-import { ApplicationCreate, ApplicationRead } from '../types/application';
+import { ApplicationCreate, ApplicationRead, PaginatedApplicationResponse } from '../types/application';
 import { InterviewCreate, InterviewWithAppRead } from '../types/interview';
 import { StatCard } from '../components/ui/StatCard';
 import { Badge } from '../components/ui/Badge';
@@ -33,12 +34,24 @@ import {
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [recentApps, setRecentApps] = useState<ApplicationRead[]>([]);
-  const [nextInterview, setNextInterview] = useState<InterviewWithAppRead | null>(null);
+  const [data, setData] = useState<DashboardData | null>(() => peekCachedGet<DashboardData>('/dashboard'));
+  const [recentApps, setRecentApps] = useState<ApplicationRead[]>(
+    () => peekCachedGet<PaginatedApplicationResponse>('/applications?page=1&limit=20&sort_by=id&order=desc')?.items ?? []
+  );
+  const [nextInterview, setNextInterview] = useState<InterviewWithAppRead | null>(() => {
+    const cached = peekCachedGet<InterviewWithAppRead[]>('/interviews');
+    if (!cached) return null;
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return (
+      cached
+        .filter((iv) => iv.result === 'Scheduled' && iv.date >= todayStr)
+        .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))[0] || null
+    );
+  });
   const [tableSearch, setTableSearch] = useState('');
   const [tableStatus, setTableStatus] = useState('');
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(() => !peekCachedGet('/dashboard'));
   const [error, setError] = useState<string | null>(null);
 
   // Modals
@@ -58,7 +71,9 @@ export const DashboardPage: React.FC = () => {
   }, []);
 
   const fetchDashboard = useCallback(async () => {
-    setIsLoading(true);
+    if (!peekCachedGet('/dashboard')) {
+      setIsLoading(true);
+    }
     setError(null);
     try {
       const [dashRes, appsRes, allInterviews] = await Promise.all([

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { peekCachedGet } from '../api/client';
 import { applicationsApi } from '../api/applications';
 import { interviewsApi } from '../api/interviews';
 import { resumeApi } from '../api/resume';
@@ -8,6 +9,7 @@ import {
   ApplicationUpdate,
   ApplicationQueryParams,
   ApplicationStatus,
+  PaginatedApplicationResponse,
 } from '../types/application';
 import { InterviewCreate } from '../types/interview';
 import { ApplicationTable } from '../components/applications/ApplicationTable';
@@ -30,11 +32,12 @@ const BOARD_COLUMNS: { status: ApplicationStatus; label: string; dotColor: strin
 ];
 
 export const ApplicationsPage: React.FC = () => {
-  const [applications, setApplications] = useState<ApplicationRead[]>([]);
+  const initialApps = peekCachedGet<PaginatedApplicationResponse>('/applications?page=1&limit=10&sort_by=id&order=asc');
+  const [applications, setApplications] = useState<ApplicationRead[]>(() => initialApps?.items ?? []);
   const [page, setPage] = useState<number>(1);
   const [limit] = useState<number>(10);
-  const [total, setTotal] = useState<number>(0);
-  const [totalPages, setTotalPages] = useState<number>(1);
+  const [total, setTotal] = useState<number>(() => initialApps?.total ?? 0);
+  const [totalPages, setTotalPages] = useState<number>(() => initialApps?.total_pages ?? 1);
   const [viewMode, setViewMode] = useState<'table' | 'board'>('table');
 
   // Filters and Sorting
@@ -44,7 +47,7 @@ export const ApplicationsPage: React.FC = () => {
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
 
   // Loading & Error States
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(() => !initialApps);
   const [error, setError] = useState<string | null>(null);
 
   // Modals & Dialogs
@@ -62,7 +65,22 @@ export const ApplicationsPage: React.FC = () => {
   const { currency, setCurrency, formatCurrency: formatSalary } = useCurrency();
 
   const fetchApplications = useCallback(async () => {
-    setIsLoading(true);
+    const queryKey =
+      viewMode === 'table'
+        ? (() => {
+            const sp = new URLSearchParams();
+            if (search.trim()) sp.append('search', search.trim());
+            if (status) sp.append('status', status);
+            sp.append('page', page.toString());
+            sp.append('limit', limit.toString());
+            sp.append('sort_by', sortBy);
+            sp.append('order', order);
+            return `/applications?${sp.toString()}`;
+          })()
+        : null;
+    if (!queryKey || !peekCachedGet(queryKey)) {
+      setIsLoading(true);
+    }
     setError(null);
     try {
       if (viewMode === 'board') {
