@@ -2,6 +2,7 @@ import hashlib
 import json
 import logging
 import secrets
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
@@ -251,12 +252,16 @@ def _send_reset_email(to_email: str, reset_url: str) -> None:
         headers={
             "Authorization": f"Bearer {settings.RESEND_API_KEY}",
             "Content-Type": "application/json",
+            "User-Agent": "JobLog/1.0",
         },
         method="POST",
     )
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
             resp.read()
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")[:500]
+        logger.error("Failed to send password reset email via Resend (HTTP %s): %s", exc.code, body)
     except Exception as exc:
         logger.error("Failed to send password reset email via Resend: %s", exc)
 
