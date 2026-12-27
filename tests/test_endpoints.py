@@ -118,6 +118,7 @@ def test_dashboard_and_analytics_smoke(client, auth_headers):
 
 
 def test_auth_me_returns_current_user(client, auth_headers):
+    client.cookies.clear()
     assert client.get("/auth/me").status_code == 401
     me = client.get("/auth/me", headers=auth_headers)
     assert me.status_code == 200
