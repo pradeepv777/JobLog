@@ -1,6 +1,6 @@
 from datetime import date
 from urllib.parse import urlparse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.enums import ApplicationStatus
 
 
@@ -53,8 +53,7 @@ class ApplicationRead(BaseModel):
     applied_date: date | None = None
     notes: str | None = None
 
-    class Config:
-        from_attributes = True  # Important for sqlalchemy to map to ORM
+    model_config = ConfigDict(from_attributes=True)  # Important for sqlalchemy to map to ORM
 
 
 class ApplicationUpdate(BaseModel):

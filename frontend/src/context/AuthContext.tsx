@@ -67,7 +67,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, [showError]);
 
   const login = async (email: string, password: string, rememberMe: boolean = true) => {
-    await authApi.login(email, password);
+    await authApi.login(email, password, rememberMe);
     setToken('', rememberMe);
 
     const normalizedEmail = email.trim().toLowerCase();

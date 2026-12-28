@@ -136,6 +136,20 @@ const parseErrorDetail = async (response: Response): Promise<{ message: string |
   return { message, data };
 };
 
+const fetchWithRefresh = async (
+  url: string,
+  init: RequestInit,
+  skipAuthRedirect: boolean = false
+): Promise<Response> => {
+  let response = await fetch(url, { ...init, credentials: 'include' });
+  if (response.status === 401 && !skipAuthRedirect) {
+    if (await trySilentRefresh()) {
+      response = await fetch(url, { ...init, credentials: 'include' });
+    }
+  }
+  return response;
+};
+
 export async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const { isFormData, skipAuthRedirect, ...fetchOptions } = options;
   const method = (fetchOptions.method || 'GET').toUpperCase();
@@ -171,22 +185,7 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
   const exec = (async (): Promise<T> => {
     updateInFlight(1);
     try {
-      let response = await fetch(url, {
-        ...fetchOptions,
-        credentials: 'include',
-        headers,
-      });
-
-      if (response.status === 401 && !skipAuthRedirect) {
-        const refreshed = await trySilentRefresh();
-        if (refreshed) {
-          response = await fetch(url, {
-            ...fetchOptions,
-            credentials: 'include',
-            headers,
-          });
-        }
-      }
+      const response = await fetchWithRefresh(url, { ...fetchOptions, headers }, skipAuthRedirect);
 
       if (response.status === 401) {
         if (!skipAuthRedirect) {
@@ -263,13 +262,7 @@ export async function downloadFile(endpoint: string, defaultFilename: string = '
 
   updateInFlight(1);
   try {
-    let response = await fetch(url, { headers, credentials: 'include' });
-    if (response.status === 401) {
-      const refreshed = await trySilentRefresh();
-      if (refreshed) {
-        response = await fetch(url, { headers, credentials: 'include' });
-      }
-    }
+    const response = await fetchWithRefresh(url, { headers });
 
     if (response.status === 401) {
       handleUnauthorized();
@@ -299,19 +292,9 @@ export async function fetchBlobUrl(endpoint: string, errorMessage: string = 'Cou
   const token = getToken();
   updateInFlight(1);
   try {
-    let response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      credentials: 'include',
+    const response = await fetchWithRefresh(`${API_BASE_URL}${endpoint}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
-    if (response.status === 401) {
-      const refreshed = await trySilentRefresh();
-      if (refreshed) {
-        response = await fetch(`${API_BASE_URL}${endpoint}`, {
-          credentials: 'include',
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
-      }
-    }
 
     if (response.status === 401) {
       handleUnauthorized();

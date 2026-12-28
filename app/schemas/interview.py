@@ -1,5 +1,5 @@
 from datetime import date, time
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from app.enums import InterviewResult
 
 
@@ -23,8 +23,7 @@ class InterviewRead(BaseModel):
     notes: str
     result: InterviewResult
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class InterviewWithAppRead(InterviewRead):

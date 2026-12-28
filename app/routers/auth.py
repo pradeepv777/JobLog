@@ -6,7 +6,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -25,7 +25,7 @@ from app.schemas import (
     ForgotPasswordRequest,
     ResetPasswordRequest,
 )
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import _check_csrf_origin, get_current_user
 from app.auth.hashing import hash_password, verify_password
 from app.auth.jwt_handler import create_access_token
 from app.models.application import Application
@@ -119,6 +119,13 @@ def _clear_auth_cookies(response: Response) -> None:
     response.delete_cookie("refresh_token", path="/auth", httponly=True, samesite="lax", secure=settings.COOKIE_SECURE)
 
 
+def _revoke_user_refresh_tokens(db: Session, user_id: int, now: datetime) -> None:
+    db.query(RefreshToken).filter(
+        RefreshToken.user_id == user_id,
+        RefreshToken.revoked_at.is_(None),
+    ).update({RefreshToken.revoked_at: now}, synchronize_session=False)
+
+
 def _issue_refresh_token(db: Session, user_id: int) -> str:
     raw = secrets.token_urlsafe(32)
     db.add(
@@ -140,6 +147,7 @@ def login(
     request: Request, # for rate limiting track ip
     response: Response,
     form_data: OAuth2PasswordRequestForm = Depends(), # for login credentials
+    remember_me: bool = Form(True),
     db: Session = Depends(get_db)
 ):
     email = form_data.username.strip().lower()
@@ -157,7 +165,7 @@ def login(
     access_token = create_access_token(data={"sub": str(db_user.id)})
     raw_refresh = _issue_refresh_token(db, db_user.id)
     db.commit()
-    _set_auth_cookies(response, access_token, raw_refresh, remember_me=True)
+    _set_auth_cookies(response, access_token, raw_refresh, remember_me=remember_me)
 
     return TokenResponse(
         access_token=access_token,
@@ -171,6 +179,7 @@ def refresh_session(
     response: Response,
     db: Session = Depends(get_db),
 ):
+    _check_csrf_origin(request)
     raw_refresh = request.cookies.get("refresh_token")
     if not raw_refresh:
         _clear_auth_cookies(response)
@@ -213,6 +222,7 @@ def logout_session(
     response: Response,
     db: Session = Depends(get_db),
 ):
+    _check_csrf_origin(request)
     raw_refresh = request.cookies.get("refresh_token")
     if raw_refresh:
         db.query(RefreshToken).filter(
@@ -283,6 +293,7 @@ def change_password(
             detail="New password must be different from your current password",
         )
     current_user.hashed_password = hash_password(payload.new_password)
+    _revoke_user_refresh_tokens(db, current_user.id, datetime.now(timezone.utc))
     db.commit()
     return {"message": "Password updated successfully"}
 
@@ -325,6 +336,7 @@ def forgot_password(
 @limiter.limit("10/minute")
 def reset_password(
     request: Request,
+    response: Response,
     payload: ResetPasswordRequest,
     db: Session = Depends(get_db),
 ):
@@ -360,7 +372,9 @@ def reset_password(
 
     user.hashed_password = hash_password(payload.new_password)
     token_row.used_at = now
+    _revoke_user_refresh_tokens(db, user.id, now)
     db.commit()
+    _clear_auth_cookies(response)
     return {"message": "Password reset successfully. You can now sign in."}
 
 

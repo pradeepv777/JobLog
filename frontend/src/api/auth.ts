@@ -16,11 +16,12 @@ export const authApi = {
     });
   },
 
-  login: async (email: string, password: string): Promise<TokenResponse> => {
+  login: async (email: string, password: string, rememberMe: boolean = true): Promise<TokenResponse> => {
     // OAuth2PasswordRequestForm requires application/x-www-form-urlencoded with 'username' and 'password'
     const formData = new URLSearchParams();
     formData.append('username', email);
     formData.append('password', password);
+    formData.append('remember_me', String(rememberMe));
 
     return request<TokenResponse>('/auth/login', {
       method: 'POST',

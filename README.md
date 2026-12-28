@@ -16,19 +16,19 @@ Job hunting usually splits across spreadsheets, calendar reminders, folders of P
 
 ## Features
 
-- **Track applications two ways:** Manage roles in a searchable, sortable **Table view** or drag them across stages on a **Kanban board**.
-- **Tailor resumes per role:** Attach a dedicated PDF resume (up to 5 MB) to each application and run an **ATS keyword match** against the job description.
+- **Track applications two ways:** Manage roles in a searchable, sortable **Table view** or drag them across stages on a **Kanban board**, with optional job URL, location, applied date, and follow-up notes.
+- **Tailor resumes per role:** Attach a dedicated PDF resume (up to 5 MB, stored in PostgreSQL so files survive redeploys) to each application and run an **ATS keyword match** (exact + synonyms) against the job description.
 - **Manage a master resume:** Upload, preview inline, download, and replace your primary PDF resume anytime.
 - **Stay on top of interviews:** Schedule rounds, record interviewers and notes, and filter by `Scheduled`, `Completed`, or `Cancelled`.
 - **See your progress at a glance:** Browse grouped **Company** summaries, salary benchmarks, offer conversion rate, stage funnel charts, and export your data to CSV.
-- **Move fast across the workspace:** Switch between **Light and Dark mode**, format salaries in `INR`, `USD`, `EUR`, or `GBP`, and jump anywhere with the `Ctrl+K` command palette.
+- **Move fast across the workspace:** Switch between **Light and Dark mode**, format salaries in `INR`, `USD`, `EUR`, or `GBP`, jump anywhere with the `Ctrl+K` command palette, and use the responsive mobile layout.
 
 ## Tech Stack
 
-- **Backend:** Python 3.13, FastAPI, SQLAlchemy 2.0, Alembic, PostgreSQL 17, Uvicorn, SlowAPI
+- **Backend:** Python 3.13, FastAPI, SQLAlchemy 2.0, Alembic, PostgreSQL (Supabase in production), Uvicorn, SlowAPI, Resend (password reset emails)
 - **Frontend:** React 19, TypeScript, Vite, React Router 7, Lucide Icons
-- **Security:** JWT authentication, bcrypt password hashing, strict per-user data isolation, security headers, and login rate limiting (5/min)
-- **Infra and Testing:** Docker, Docker Compose, pytest, GitHub Actions
+- **Security:** Same-origin `HttpOnly` cookie auth with rotating refresh tokens, CSRF Origin checks, bcrypt password hashing, strict per-user data isolation, security headers, and auth rate limiting
+- **Infra and Testing:** Render (Docker web service + static site with `/api/*` rewrite), Docker Compose, pytest, GitHub Actions
 
 ## Getting Started
 

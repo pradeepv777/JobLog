@@ -298,12 +298,16 @@ def test_change_password_and_reset_flow(client, auth_headers):
     )
     assert bad.status_code == 400
 
+    old_refresh = client.cookies.get("refresh_token")
     ok = client.post(
         "/auth/change-password",
         json={"current_password": "securepassword123", "new_password": "NewPassword123!"},
         headers=auth_headers,
     )
     assert ok.status_code == 200
+    assert old_refresh
+    client.cookies.set("refresh_token", old_refresh, path="/auth")
+    assert client.post("/auth/refresh").status_code == 401
 
     # Forgot password returns generic 200 for unknown emails too
     unknown = client.post("/auth/forgot-password", json={"email": "nobody@example.com"})
@@ -405,6 +409,10 @@ def test_cookie_auth_refresh_rotation_and_logout(client):
     me = client.get("/auth/me")
     assert me.status_code == 200
     assert me.json()["email"] == "cookie@example.com"
+
+    # Cross-origin refresh request is rejected by CSRF origin check
+    csrf_res = client.post("/auth/refresh", headers={"Origin": "https://evil.example"})
+    assert csrf_res.status_code == 403
 
     # Refresh rotates refresh token
     ref = client.post("/auth/refresh")

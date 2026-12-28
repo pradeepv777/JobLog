@@ -1,5 +1,5 @@
 from pydantic_settings import BaseSettings
-from pydantic import field_validator
+from pydantic import ConfigDict, field_validator
 
 
 ALLOWED_JWT_ALGORITHMS = {"HS256", "HS384", "HS512"}
@@ -53,10 +53,7 @@ class Settings(BaseSettings):
             raise ValueError(f"ALGORITHM must be one of {sorted(ALLOWED_JWT_ALGORITHMS)}")
         return alg
 
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
-        extra = "ignore"
+    model_config = ConfigDict(env_file=".env", case_sensitive=True, extra="ignore")
 
 
 settings = Settings()
