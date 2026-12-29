@@ -19,17 +19,8 @@ export class ApiError extends Error {
   }
 }
 
-export const getToken = (): string | null => {
-  return localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
-};
-
-export const setToken = (token: string, rememberMe: boolean = true): void => {
-  // Cookies are authoritative; clear any legacy Web Storage tokens
-  void token;
-  void rememberMe;
-  localStorage.removeItem('access_token');
-  sessionStorage.removeItem('access_token');
-};
+const getToken = (): string | null =>
+  localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
 
 const CACHE_TTL_MS = 60_000;
 const getCache = new Map<string, { data: unknown; ts: number }>();
@@ -61,7 +52,7 @@ export const peekCachedGet = <T>(endpoint: string): T | null => {
   return null;
 };
 
-export const clearApiCache = (): void => {
+const clearApiCache = (): void => {
   getCache.clear();
   inFlightGets.clear();
 };
@@ -250,45 +241,7 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
   return exec;
 }
 
-// Special helper for downloading binary files like PDF
-export async function downloadFile(endpoint: string, defaultFilename: string = 'resume.pdf'): Promise<void> {
-  const url = `${API_BASE_URL}${endpoint}`;
-  const token = getToken();
-  const headers: Record<string, string> = {};
-
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-
-  updateInFlight(1);
-  try {
-    const response = await fetchWithRefresh(url, { headers });
-
-    if (response.status === 401) {
-      handleUnauthorized();
-      throw new ApiError('Your session has expired. Please log in again.', 401);
-    }
-
-    if (!response.ok) {
-      throw new ApiError('Failed to download file.', response.status);
-    }
-
-    const blob = await response.blob();
-    const downloadUrl = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = downloadUrl;
-    link.setAttribute('download', defaultFilename);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(downloadUrl);
-  } finally {
-    updateInFlight(-1);
-  }
-}
-
-// Fetch a protected PDF as an object URL, reusing the 401 session-expiry handler
-export async function fetchBlobUrl(endpoint: string, errorMessage: string = 'Could not load file preview.'): Promise<string> {
+const fetchBinary = async (endpoint: string, errorMessage: string): Promise<Blob> => {
   const token = getToken();
   updateInFlight(1);
   try {
@@ -305,9 +258,25 @@ export async function fetchBlobUrl(endpoint: string, errorMessage: string = 'Cou
       throw new ApiError(errorMessage, response.status);
     }
 
-    const blob = await response.blob();
-    return URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+    return await response.blob();
   } finally {
     updateInFlight(-1);
   }
+};
+
+export async function downloadFile(endpoint: string, defaultFilename: string = 'resume.pdf'): Promise<void> {
+  const blob = await fetchBinary(endpoint, 'Failed to download file.');
+  const downloadUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = downloadUrl;
+  link.setAttribute('download', defaultFilename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(downloadUrl);
+}
+
+export async function fetchBlobUrl(endpoint: string, errorMessage: string = 'Could not load file preview.'): Promise<string> {
+  const blob = await fetchBinary(endpoint, errorMessage);
+  return URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
 }

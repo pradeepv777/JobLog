@@ -1,6 +1,18 @@
 import { request, downloadFile, fetchBlobUrl } from './client';
 import { ResumeMetadata, ResumeUploadResponse } from '../types/resume';
 
+export const MAX_RESUME_PDF_BYTES = 5 * 1024 * 1024;
+
+export const validateResumePdf = (file: File): string | null => {
+  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+    return 'Only PDF files are allowed.';
+  }
+  if (file.size > MAX_RESUME_PDF_BYTES) {
+    return 'Resume must be 5 MB or smaller.';
+  }
+  return null;
+};
+
 export const getResumeDisplayName = (resumePath?: string | null): string => {
   if (!resumePath) return '';
   const parts = resumePath.split(/[/\\]/);

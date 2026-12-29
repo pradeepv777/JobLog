@@ -1,9 +1,9 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
-export type ToastType = 'success' | 'error' | 'info';
+type ToastType = 'success' | 'error' | 'info';
 
-export interface ToastItem {
+interface ToastItem {
   id: string;
   type: ToastType;
   title: string;
@@ -11,16 +11,22 @@ export interface ToastItem {
 }
 
 interface ToastContextType {
-  showToast: (type: ToastType, title: string, message?: string) => void;
   showSuccess: (title: string, message?: string) => void;
   showError: (title: string, message?: string) => void;
-  showInfo: (title: string, message?: string) => void;
 }
 
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const timersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
 
   const removeToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -31,9 +37,11 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setToasts((prev) => [...prev, { id, type, title, message }]);
 
     // Auto-dismiss after 4.5 seconds
-    setTimeout(() => {
+    const timerId = window.setTimeout(() => {
       removeToast(id);
+      timersRef.current = timersRef.current.filter((t) => t !== timerId);
     }, 4500);
+    timersRef.current.push(timerId);
   }, [removeToast]);
 
   const showSuccess = useCallback((title: string, message?: string) => {
@@ -44,12 +52,8 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     showToast('error', title, message);
   }, [showToast]);
 
-  const showInfo = useCallback((title: string, message?: string) => {
-    showToast('info', title, message);
-  }, [showToast]);
-
   return (
-    <ToastContext.Provider value={{ showToast, showSuccess, showError, showInfo }}>
+    <ToastContext.Provider value={{ showSuccess, showError }}>
       {children}
       <div className="toast-container" aria-live="polite">
         {toasts.map((toast) => (

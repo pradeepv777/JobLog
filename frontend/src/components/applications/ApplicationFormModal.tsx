@@ -4,7 +4,7 @@ import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
 import { Button } from '../ui/Button';
 import { ApplicationCreate, ApplicationRead, ApplicationStatus } from '../../types/application';
-import { getResumeDisplayName } from '../../api/resume';
+import { getResumeDisplayName, validateResumePdf } from '../../api/resume';
 import { useCurrency } from '../../context/CurrencyContext';
 import { FileText, Upload } from 'lucide-react';
 
@@ -23,7 +23,6 @@ const statusOptions = [
   { value: 'Rejected', label: 'Rejected' },
 ];
 
-const MAX_PDF_SIZE = 5 * 1024 * 1024;
 
 export const ApplicationFormModal: React.FC<ApplicationFormModalProps> = ({
   isOpen,
@@ -77,13 +76,9 @@ export const ApplicationFormModal: React.FC<ApplicationFormModalProps> = ({
       setResumeFile(null);
       return;
     }
-    if (file.type !== 'application/pdf') {
-      setErrors((prev) => ({ ...prev, resume: 'Only PDF files are allowed' }));
-      setResumeFile(null);
-      return;
-    }
-    if (file.size > MAX_PDF_SIZE) {
-      setErrors((prev) => ({ ...prev, resume: 'Resume must be 5 MB or smaller' }));
+    const validationErr = validateResumePdf(file);
+    if (validationErr) {
+      setErrors((prev) => ({ ...prev, resume: validationErr }));
       setResumeFile(null);
       return;
     }

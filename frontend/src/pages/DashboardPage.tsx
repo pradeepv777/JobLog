@@ -33,6 +33,16 @@ import {
   CalendarPlus,
 } from 'lucide-react';
 
+const pickNextInterview = (list: InterviewWithAppRead[]): InterviewWithAppRead | null => {
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return (
+    list
+      .filter((iv) => iv.result === 'Scheduled' && iv.date >= todayStr)
+      .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))[0] || null
+  );
+};
+
 export const DashboardPage: React.FC = () => {
   const [data, setData] = useState<DashboardData | null>(() => peekCachedGet<DashboardData>('/dashboard'));
   const [recentApps, setRecentApps] = useState<ApplicationRead[]>(
@@ -40,14 +50,7 @@ export const DashboardPage: React.FC = () => {
   );
   const [nextInterview, setNextInterview] = useState<InterviewWithAppRead | null>(() => {
     const cached = peekCachedGet<InterviewWithAppRead[]>('/interviews');
-    if (!cached) return null;
-    const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    return (
-      cached
-        .filter((iv) => iv.result === 'Scheduled' && iv.date >= todayStr)
-        .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))[0] || null
-    );
+    return cached ? pickNextInterview(cached) : null;
   });
   const [tableSearch, setTableSearch] = useState('');
   const [tableStatus, setTableStatus] = useState('');
@@ -63,12 +66,8 @@ export const DashboardPage: React.FC = () => {
   const { showSuccess, showError } = useToast();
   const { formatCurrency: formatSalary } = useCurrency();
 
-  const greeting = useMemo(() => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning!';
-    if (hour < 18) return 'Good afternoon!';
-    return 'Good evening!';
-  }, []);
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning!' : hour < 18 ? 'Good afternoon!' : 'Good evening!';
 
   const fetchDashboard = useCallback(async () => {
     if (!peekCachedGet('/dashboard')) {
@@ -83,14 +82,7 @@ export const DashboardPage: React.FC = () => {
       ]);
       setData(dashRes);
       setRecentApps(appsRes.items);
-
-      // Compare against local calendar date instead of UTC
-      const now = new Date();
-      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      const upcoming = allInterviews
-        .filter((iv) => iv.result === 'Scheduled' && iv.date >= todayStr)
-        .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-      setNextInterview(upcoming[0] || null);
+      setNextInterview(pickNextInterview(allInterviews));
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard data.');
     } finally {

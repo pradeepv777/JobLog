@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { authApi } from '../api/auth';
-import { setToken, removeToken, setOnUnauthorized } from '../api/client';
+import { removeToken, setOnUnauthorized } from '../api/client';
 import { RegisterRequest } from '../types/auth';
 import { useToast } from './ToastContext';
 
@@ -10,7 +10,6 @@ interface UserInfo {
 }
 
 interface AuthContextType {
-  token: string | null;
   user: UserInfo | null;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -68,7 +67,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const login = async (email: string, password: string, rememberMe: boolean = true) => {
     await authApi.login(email, password, rememberMe);
-    setToken('', rememberMe);
+    localStorage.removeItem('access_token');
+    sessionStorage.removeItem('access_token');
 
     const normalizedEmail = email.trim().toLowerCase();
     let userInfo: UserInfo = { email: normalizedEmail, name: normalizedEmail.split('@')[0] };
@@ -88,7 +88,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   return (
     <AuthContext.Provider
       value={{
-        token: user ? 'cookie' : null,
         user,
         isAuthenticated: !!user,
         isLoading,

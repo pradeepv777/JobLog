@@ -10,24 +10,10 @@ export interface InterviewCreate {
   result: InterviewResult;
 }
 
-export interface InterviewUpdate {
-  round: string;
-  date: string;
-  time: string;
-  interviewer: string;
-  notes: string;
-  result: InterviewResult;
-}
+export type InterviewUpdate = Omit<InterviewCreate, 'application_id'>;
 
-export interface InterviewRead {
+export interface InterviewRead extends InterviewCreate {
   id: number;
-  application_id: number;
-  round: string;
-  date: string;
-  time: string;
-  interviewer: string;
-  notes: string;
-  result: InterviewResult;
 }
 
 export interface InterviewWithAppRead extends InterviewRead {

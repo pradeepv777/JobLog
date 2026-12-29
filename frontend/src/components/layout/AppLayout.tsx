@@ -4,7 +4,7 @@ import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { CommandPalette } from './CommandPalette';
 import { MobileBottomNav } from './MobileBottomNav';
-import { request, subscribeNetworkBusy } from '../../api/client';
+import { subscribeNetworkBusy } from '../../api/client';
 
 export const AppLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
@@ -14,23 +14,6 @@ export const AppLayout: React.FC = () => {
   const location = useLocation();
 
   useEffect(() => subscribeNetworkBusy(setIsNetworkBusy), []);
-
-  // Warm tab caches once after sign-in so switching sections is instant
-  useEffect(() => {
-    [
-      '/dashboard',
-      '/interviews',
-      '/analytics',
-      '/resume',
-      '/applications?page=1&limit=1',
-      '/applications?page=1&limit=10&sort_by=id&order=asc',
-      '/applications?page=1&limit=20&sort_by=id&order=desc',
-      '/applications?page=1&limit=100&sort_by=company&order=asc',
-      '/applications?page=1&limit=100&sort_by=id&order=desc',
-    ].forEach((endpoint) => {
-      request(endpoint).catch(() => {});
-    });
-  }, []);
 
   const handleToggleSidebar = () => {
     if (window.matchMedia('(max-width: 860px)').matches) {

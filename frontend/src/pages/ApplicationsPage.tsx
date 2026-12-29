@@ -31,11 +31,13 @@ const BOARD_COLUMNS: { status: ApplicationStatus; label: string; dotColor: strin
   { status: 'Rejected', label: 'Rejected', dotColor: '#b91c1c' },
 ];
 
+const PAGE_LIMIT = 10;
+
 export const ApplicationsPage: React.FC = () => {
   const initialApps = peekCachedGet<PaginatedApplicationResponse>('/applications?page=1&limit=10&sort_by=id&order=asc');
   const [applications, setApplications] = useState<ApplicationRead[]>(() => initialApps?.items ?? []);
   const [page, setPage] = useState<number>(1);
-  const [limit] = useState<number>(10);
+  const limit = PAGE_LIMIT;
   const [total, setTotal] = useState<number>(() => initialApps?.total ?? 0);
   const [totalPages, setTotalPages] = useState<number>(() => initialApps?.total_pages ?? 1);
   const [viewMode, setViewMode] = useState<'table' | 'board'>('table');

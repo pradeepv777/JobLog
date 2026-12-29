@@ -5,7 +5,7 @@ import { Button } from '../ui/Button';
 import { LoadingSpinner } from '../ui/LoadingSpinner';
 import { applicationsApi } from '../../api/applications';
 import { interviewsApi } from '../../api/interviews';
-import { resumeApi, getResumeDisplayName, AtsMatchResult } from '../../api/resume';
+import { resumeApi, getResumeDisplayName, validateResumePdf, AtsMatchResult } from '../../api/resume';
 import { ResumePreviewModal } from './ResumePreviewModal';
 import { useToast } from '../../context/ToastContext';
 import { useCurrency } from '../../context/CurrencyContext';
@@ -66,12 +66,9 @@ export const ApplicationDetailModal: React.FC<ApplicationDetailModalProps> = ({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !app) return;
-    if (file.type !== 'application/pdf') {
-      showError('Invalid file', 'Only PDF files are allowed.');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      showError('File too large', 'Resume must be 5 MB or smaller.');
+    const validationErr = validateResumePdf(file);
+    if (validationErr) {
+      showError('Invalid file', validationErr);
       return;
     }
     setIsResumeBusy(true);

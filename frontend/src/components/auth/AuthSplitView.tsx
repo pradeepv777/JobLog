@@ -9,6 +9,70 @@ interface AuthSplitViewProps {
   defaultMode: 'login' | 'register';
 }
 
+export const AuthSplitShell: React.FC<{
+  showSteps?: boolean;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  children: React.ReactNode;
+}> = ({ showSteps = false, eyebrow, title, subtitle, children }) => (
+  <div className="joblog-auth-shell">
+    <section className="joblog-auth-hero">
+      <div className="joblog-auth-hero-inner">
+        <div className="joblog-auth-hero-brand">
+          <img src="/joblog-mark-light.svg" alt="JobLog" width={40} height={40} style={{ display: 'block' }} />
+          <span className="joblog-auth-hero-wordmark">JobLog</span>
+        </div>
+        <div className="joblog-auth-eyebrow">JOB APPLICATION MANAGER</div>
+        <h1 className="joblog-auth-headline">
+          Make your{' '}<br />next move.
+        </h1>
+        <p className="joblog-auth-copy">
+          Applications, interviews, and resumes.<br />
+          One place to see what&apos;s next.
+        </p>
+        {showSteps && (
+          <div className="joblog-auth-steps" aria-hidden="true">
+            <div className="joblog-auth-step">
+              <span className="joblog-auth-step-line" style={{ width: '28px', background: '#4b4a46' }} />
+              <span>01 / APPLIED</span>
+            </div>
+            <div className="joblog-auth-step">
+              <span className="joblog-auth-step-line" style={{ width: '56px', background: '#81817b' }} />
+              <span>02 / INTERVIEW</span>
+            </div>
+            <div className="joblog-auth-step">
+              <span className="joblog-auth-step-line" style={{ width: '88px', background: '#f2f1ed' }} />
+              <span>03 / OFFER</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+
+    <section className="joblog-auth-form-col">
+      <div className="joblog-auth-form-inner">
+        <div className="joblog-auth-form-brand">
+          <img src="/joblog-mark.svg" alt="" width={24} height={24} style={{ display: 'block' }} />
+          <span style={{ fontSize: '1.15rem', fontWeight: 800, letterSpacing: '-0.03em', color: '#171717' }}>
+            JobLog
+          </span>
+        </div>
+        <div className="joblog-auth-eyebrow" style={{ color: '#626262', marginBottom: '0.45rem' }}>
+          {eyebrow}
+        </div>
+        <h2 style={{ fontSize: '2.1rem', fontWeight: 800, letterSpacing: '-0.035em', color: '#171717', lineHeight: 1.1, marginBottom: '0.45rem' }}>
+          {title}
+        </h2>
+        <p style={{ fontSize: '0.9rem', color: '#595753', marginBottom: '1.65rem' }}>
+          {subtitle}
+        </p>
+        {children}
+      </div>
+    </section>
+  </div>
+);
+
 export const AuthSplitView: React.FC<AuthSplitViewProps> = ({ defaultMode }) => {
   const isRegister = defaultMode === 'register';
   const [name, setName] = useState('');
@@ -76,65 +140,16 @@ export const AuthSplitView: React.FC<AuthSplitViewProps> = ({ defaultMode }) => 
   };
 
   return (
-    <div className="joblog-auth-shell">
-      <section className="joblog-auth-hero">
-        <div className="joblog-auth-hero-inner">
-          <div className="joblog-auth-hero-brand">
-            <img
-              src="/joblog-mark-light.svg"
-              alt="JobLog"
-              width={40}
-              height={40}
-              style={{ display: 'block' }}
-            />
-            <span className="joblog-auth-hero-wordmark">JobLog</span>
-          </div>
-          <div className="joblog-auth-eyebrow">JOB APPLICATION MANAGER</div>
-          <h1 className="joblog-auth-headline">
-            Make your{' '}<br />next move.
-          </h1>
-          <p className="joblog-auth-copy">
-            Applications, interviews, and resumes.<br />
-            One place to see what&apos;s next.
-          </p>
-
-          <div className="joblog-auth-steps" aria-hidden="true">
-            <div className="joblog-auth-step">
-              <span className="joblog-auth-step-line" style={{ width: '28px', background: '#4b4a46' }} />
-              <span>01 / APPLIED</span>
-            </div>
-            <div className="joblog-auth-step">
-              <span className="joblog-auth-step-line" style={{ width: '56px', background: '#81817b' }} />
-              <span>02 / INTERVIEW</span>
-            </div>
-            <div className="joblog-auth-step">
-              <span className="joblog-auth-step-line" style={{ width: '88px', background: '#f2f1ed' }} />
-              <span>03 / OFFER</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="joblog-auth-form-col">
-        <div className="joblog-auth-form-inner">
-          <div className="joblog-auth-form-brand">
-            <img src="/joblog-mark.svg" alt="" width={24} height={24} style={{ display: 'block' }} />
-            <span style={{ fontSize: '1.15rem', fontWeight: 800, letterSpacing: '-0.03em', color: '#171717' }}>
-              JobLog
-            </span>
-          </div>
-
-          <div className="joblog-auth-eyebrow" style={{ color: '#626262', marginBottom: '0.45rem' }}>
-            {isRegister ? 'GET STARTED' : 'WELCOME BACK'}
-          </div>
-          <h2 style={{ fontSize: '2.1rem', fontWeight: 800, letterSpacing: '-0.035em', color: '#171717', lineHeight: 1.1, marginBottom: '0.45rem' }}>
-            {isRegister ? 'Create account' : 'Sign in'}
-          </h2>
-          <p style={{ fontSize: '0.9rem', color: '#595753', marginBottom: '1.65rem' }}>
-            {isRegister
-              ? 'Set up your workspace to track applications, interviews, and resumes.'
-              : 'Pick up where you left off in your job search.'}
-          </p>
+    <AuthSplitShell
+      showSteps
+      eyebrow={isRegister ? 'GET STARTED' : 'WELCOME BACK'}
+      title={isRegister ? 'Create account' : 'Sign in'}
+      subtitle={
+        isRegister
+          ? 'Set up your workspace to track applications, interviews, and resumes.'
+          : 'Pick up where you left off in your job search.'
+      }
+    >
 
           <form onSubmit={handleSubmit} className="joblog-auth-form" noValidate>
             {error && (
@@ -231,8 +246,6 @@ export const AuthSplitView: React.FC<AuthSplitViewProps> = ({ defaultMode }) => 
               </>
             )}
           </p>
-        </div>
-      </section>
-    </div>
+    </AuthSplitShell>
   );
 };

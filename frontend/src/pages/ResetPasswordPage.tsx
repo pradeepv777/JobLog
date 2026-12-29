@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi } from '../api/auth';
 import { useToast } from '../context/ToastContext';
+import { AuthSplitShell } from '../components/auth/AuthSplitView';
 
 export const ResetPasswordPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -41,41 +42,11 @@ export const ResetPasswordPage: React.FC = () => {
   };
 
   return (
-    <div className="joblog-auth-shell">
-      <section className="joblog-auth-hero">
-        <div className="joblog-auth-hero-inner">
-          <div className="joblog-auth-hero-brand">
-            <img src="/joblog-mark-light.svg" alt="JobLog" width={40} height={40} style={{ display: 'block' }} />
-            <span className="joblog-auth-hero-wordmark">JobLog</span>
-          </div>
-          <div className="joblog-auth-eyebrow">JOB APPLICATION MANAGER</div>
-          <h1 className="joblog-auth-headline">
-            Make your{' '}<br />next move.
-          </h1>
-          <p className="joblog-auth-copy">
-            Applications, interviews, and resumes.<br />
-            One place to see what&apos;s next.
-          </p>
-        </div>
-      </section>
-
-      <section className="joblog-auth-form-col">
-        <div className="joblog-auth-form-inner">
-          <div className="joblog-auth-form-brand">
-            <img src="/joblog-mark.svg" alt="" width={24} height={24} style={{ display: 'block' }} />
-            <span style={{ fontSize: '1.15rem', fontWeight: 800, letterSpacing: '-0.03em', color: '#171717' }}>
-              JobLog
-            </span>
-          </div>
-          <div className="joblog-auth-eyebrow" style={{ color: '#626262', marginBottom: '0.45rem' }}>
-            SET NEW PASSWORD
-          </div>
-          <h2 style={{ fontSize: '2.1rem', fontWeight: 800, letterSpacing: '-0.035em', color: '#171717', lineHeight: 1.1, marginBottom: '0.45rem' }}>
-            Reset password
-          </h2>
-          <p style={{ fontSize: '0.9rem', color: '#595753', marginBottom: '1.65rem' }}>
-            Choose a strong new password for your JobLog account.
-          </p>
+    <AuthSplitShell
+      eyebrow="SET NEW PASSWORD"
+      title="Reset password"
+      subtitle="Choose a strong new password for your JobLog account."
+    >
 
           <form onSubmit={handleSubmit} className="joblog-auth-form" noValidate>
             {error && (
@@ -114,8 +85,6 @@ export const ResetPasswordPage: React.FC = () => {
           <p className="joblog-auth-switch">
             Need a new link? <Link to="/forgot-password">Request reset ↗</Link>
           </p>
-        </div>
-      </section>
-    </div>
+    </AuthSplitShell>
   );
 };

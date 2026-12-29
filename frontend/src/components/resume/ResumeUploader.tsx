@@ -2,9 +2,9 @@ import React, { useState, useRef } from 'react';
 import { UploadCloud, FileText, Download, Trash2, CheckCircle2, AlertCircle, Eye } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
-import { Modal } from '../ui/Modal';
+import { ResumePreviewModal } from '../applications/ResumePreviewModal';
 import { ResumeMetadata } from '../../types/resume';
-import { resumeApi } from '../../api/resume';
+import { resumeApi, validateResumePdf } from '../../api/resume';
 
 interface ResumeUploaderProps {
   resume: ResumeMetadata | null;
@@ -15,8 +15,6 @@ interface ResumeUploaderProps {
   isDownloading: boolean;
   isDeleting: boolean;
 }
-
-const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export const ResumeUploader: React.FC<ResumeUploaderProps> = ({
   resume,
@@ -30,37 +28,14 @@ export const ResumeUploader: React.FC<ResumeUploaderProps> = ({
   const [dragOver, setDragOver] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [isPreviewLoading, setIsPreviewLoading] = useState(false);
-
-  const handleMasterPreview = async () => {
-    setIsPreviewLoading(true);
-    try {
-      const url = await resumeApi.fetchMasterResumeBlobUrl();
-      setPreviewUrl(url);
-    } catch (err: any) {
-      setValidationError(err.message || 'Could not load preview.');
-    } finally {
-      setIsPreviewLoading(false);
-    }
-  };
-
-  const closeMasterPreview = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(null);
-  };
+  const [showPreview, setShowPreview] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFile = async (file: File) => {
     setValidationError(null);
-
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-      setValidationError('Only PDF files are allowed. Please select a valid .pdf document.');
-      return;
-    }
-
-    if (file.size > MAX_SIZE_BYTES) {
-      setValidationError('File size exceeds 5 MB. Please select a smaller PDF.');
+    const err = validateResumePdf(file);
+    if (err) {
+      setValidationError(err);
       return;
     }
 
@@ -151,8 +126,7 @@ export const ResumeUploader: React.FC<ResumeUploaderProps> = ({
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={handleMasterPreview}
-                isLoading={isPreviewLoading}
+                onClick={() => setShowPreview(true)}
                 leftIcon={<Eye size={15} />}
               >
                 Preview
@@ -305,26 +279,13 @@ export const ResumeUploader: React.FC<ResumeUploaderProps> = ({
         isLoading={isDeleting}
       />
 
-      <Modal
-        isOpen={previewUrl !== null}
-        onClose={closeMasterPreview}
-        title={resume?.filename || 'Master Resume'}
-        maxWidth="900px"
-      >
-        {previewUrl && (
-          <iframe
-            src={`${previewUrl}#view=FitH`}
-            title="Master Resume Preview"
-            style={{
-              width: '100%',
-              height: '72vh',
-              border: '2px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: '#ffffff',
-            }}
-          />
-        )}
-      </Modal>
+      <ResumePreviewModal
+        applicationId={null}
+        filename={resume?.filename || 'Master Resume'}
+        isOpen={showPreview}
+        onClose={() => setShowPreview(false)}
+        fetchUrl={resumeApi.fetchMasterResumeBlobUrl}
+      />
     </div>
   );
 };

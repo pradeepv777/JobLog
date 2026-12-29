@@ -1,13 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { peekCachedGet } from '../api/client';
-import { resumeApi } from '../api/resume';
+import { resumeApi, validateResumePdf } from '../api/resume';
 import { ResumeMetadata } from '../types/resume';
 import { ResumeUploader } from '../components/resume/ResumeUploader';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { useToast } from '../context/ToastContext';
 import { FileText, Check, Upload, Download, Trash2 } from 'lucide-react';
-
-const MAX_PDF_SIZE = 5 * 1024 * 1024;
 
 export const ResumePage: React.FC = () => {
   const initialResume = peekCachedGet<ResumeMetadata>('/resume');
@@ -38,12 +36,9 @@ export const ResumePage: React.FC = () => {
   }, [fetchResume]);
 
   const handleUpload = async (file: File) => {
-    if (file.type !== 'application/pdf') {
-      showError('Invalid File', 'Only PDF files are allowed.');
-      return;
-    }
-    if (file.size > MAX_PDF_SIZE) {
-      showError('File Too Large', 'Resume must be 5 MB or smaller.');
+    const validationErr = validateResumePdf(file);
+    if (validationErr) {
+      showError('Invalid File', validationErr);
       return;
     }
     setIsUploading(true);

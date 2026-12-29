@@ -7,7 +7,6 @@ interface StatCardProps {
   subtitle?: string;
   icon?: React.ReactNode;
   iconBg?: string;
-  iconColor?: string;
   className?: string;
 }
 

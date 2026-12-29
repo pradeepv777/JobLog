@@ -11,6 +11,7 @@ interface ResumePreviewModalProps {
   filename: string;
   isOpen: boolean;
   onClose: () => void;
+  fetchUrl?: () => Promise<string>;
 }
 
 export const ResumePreviewModal: React.FC<ResumePreviewModalProps> = ({
@@ -18,6 +19,7 @@ export const ResumePreviewModal: React.FC<ResumePreviewModalProps> = ({
   filename,
   isOpen,
   onClose,
+  fetchUrl,
 }) => {
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -37,11 +39,11 @@ export const ResumePreviewModal: React.FC<ResumePreviewModalProps> = ({
     let active = true;
     let createdUrl: string | null = null;
 
-    if (isOpen && applicationId !== null) {
+    const loader = fetchUrl ?? (applicationId !== null ? () => resumeApi.fetchApplicationResumeBlobUrl(applicationId) : null);
+    if (isOpen && loader) {
       setIsLoading(true);
       setError(null);
-      resumeApi
-        .fetchApplicationResumeBlobUrl(applicationId)
+      loader()
         .then((url) => {
           if (!active) {
             URL.revokeObjectURL(url);
@@ -67,7 +69,7 @@ export const ResumePreviewModal: React.FC<ResumePreviewModalProps> = ({
         URL.revokeObjectURL(createdUrl);
       }
     };
-  }, [isOpen, applicationId]);
+  }, [isOpen, applicationId, fetchUrl]);
 
   return (
     <Modal

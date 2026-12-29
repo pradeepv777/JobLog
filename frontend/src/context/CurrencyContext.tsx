@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 
 export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP';
 
@@ -40,17 +40,16 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setCurrencyState(code);
   }, []);
 
-  const formatCurrency = useCallback(
-    (amount: number) => {
-      const cfg = CURRENCY_OPTIONS.find((c) => c.code === currency) || CURRENCY_OPTIONS[0];
-      return new Intl.NumberFormat(cfg.locale, {
-        style: 'currency',
-        currency: cfg.code,
-        maximumFractionDigits: 0,
-      }).format(amount);
-    },
-    [currency]
-  );
+  const formatter = useMemo(() => {
+    const cfg = CURRENCY_OPTIONS.find((c) => c.code === currency) || CURRENCY_OPTIONS[0];
+    return new Intl.NumberFormat(cfg.locale, {
+      style: 'currency',
+      currency: cfg.code,
+      maximumFractionDigits: 0,
+    });
+  }, [currency]);
+
+  const formatCurrency = useCallback((amount: number) => formatter.format(amount), [formatter]);
 
   return (
     <CurrencyContext.Provider value={{ currency, setCurrency, formatCurrency }}>

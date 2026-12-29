@@ -5,6 +5,7 @@ import { applicationsApi } from '../api/applications';
 import { AnalyticsData } from '../types/analytics';
 import { ApplicationRead } from '../types/application';
 import { SalaryBreakdown } from '../components/analytics/SalaryBreakdown';
+import { StatusDistributionChart } from '../components/dashboard/StatusDistributionChart';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { useToast } from '../context/ToastContext';
 import { RefreshCw, Download, BarChart3, Calendar, Wallet } from 'lucide-react';
@@ -328,41 +329,15 @@ export const AnalyticsPage: React.FC = () => {
               <h3 className="card-title">Application status distribution</h3>
             </div>
 
-            {apps && apps.total > 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                <div style={{ height: '10px', width: '100%', display: 'flex', gap: '3px', borderRadius: '4px', overflow: 'hidden', backgroundColor: 'var(--bg-subtle)' }}>
-                  {[
-                    { label: 'Applied', count: apps.applied, color: '#a3a09a' },
-                    { label: 'Interview', count: apps.interview, color: '#595753' },
-                    { label: 'Offer', count: apps.offer, color: 'var(--accent)' },
-                    { label: 'Rejected', count: apps.rejected, color: '#d8d4ce' },
-                  ].map((item) =>
-                    item.count > 0 ? (
-                      <div key={item.label} title={`${item.label}: ${item.count}`} style={{ flexGrow: item.count, backgroundColor: item.color, borderRadius: '2px' }} />
-                    ) : null
-                  )}
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '1.1rem', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                  {[
-                    { label: 'Applied', count: apps.applied, color: '#a3a09a' },
-                    { label: 'Interview', count: apps.interview, color: '#595753' },
-                    { label: 'Offer', count: apps.offer, color: 'var(--accent)' },
-                    { label: 'Rejected', count: apps.rejected, color: '#d8d4ce' },
-                  ].map((item) => (
-                    <div key={item.label} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                      <span style={{ width: '8px', height: '8px', borderRadius: '2px', backgroundColor: item.color }} />
-                      <span>{item.label}</span>
-                      <strong className="tabular-num" style={{ color: 'var(--text-main)' }}>{item.count}</strong>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>
-                No application data available yet.
-              </p>
-            )}
+            <StatusDistributionChart
+              data={{
+                total_applications: apps?.total || 0,
+                applied: apps?.applied || 0,
+                interview: apps?.interview || 0,
+                offer: apps?.offer || 0,
+                rejected: apps?.rejected || 0,
+              }}
+            />
           </div>
 
           {/* Bottom 2-column charts */}

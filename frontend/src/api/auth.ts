@@ -1,11 +1,5 @@
 import { request } from './client';
-import { RegisterRequest, RegisterResponse, TokenResponse } from '../types/auth';
-
-export interface AuthUser {
-  id: number;
-  name: string;
-  email: string;
-}
+import { RegisterRequest, RegisterResponse, TokenResponse, User } from '../types/auth';
 
 export const authApi = {
   register: async (data: RegisterRequest): Promise<RegisterResponse> => {
@@ -33,8 +27,8 @@ export const authApi = {
     });
   },
 
-  me: async (): Promise<AuthUser> => {
-    return request<AuthUser>('/auth/me');
+  me: async (): Promise<User> => {
+    return request<User>('/auth/me');
   },
 
   changePassword: async (current_password: string, new_password: string): Promise<{ message: string }> => {

@@ -12,17 +12,7 @@ export interface ApplicationCreate {
   notes?: string | null;
 }
 
-export interface ApplicationUpdate {
-  company: string;
-  role: string;
-  salary: number;
-  status: ApplicationStatus;
-  job_description?: string | null;
-  job_url?: string | null;
-  location?: string | null;
-  applied_date?: string | null;
-  notes?: string | null;
-}
+export type ApplicationUpdate = ApplicationCreate;
 
 export interface ApplicationRead {
   id: number;
