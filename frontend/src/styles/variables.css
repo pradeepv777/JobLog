@@ -10,7 +10,6 @@
 
   --primary: #171717;
   --primary-hover: #2a2a28;
-  --primary-active: #000000;
   --primary-light: #eeebe6;
 
   /* Indigo Accent */
@@ -18,7 +17,6 @@
   --accent-hover: #2a3e7f;
   --accent-light: #edf0fc;
   --accent-border: #d1d9ef;
-  --brand-color: #354d9b;
   --ats-matched: #15803d;
   --ats-missing: #b91c1c;
 
@@ -58,7 +56,6 @@
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 10px;
-  --radius-2xl: 12px;
   --radius-full: 9999px;
 
   /* Subtle Editorial Shadows (no heavy brutalist offset) */
@@ -86,14 +83,12 @@
 
   --primary: #ecece8;
   --primary-hover: #ffffff;
-  --primary-active: #ffffff;
   --primary-light: #30302f;
 
   --accent: #b8c6ff;
   --accent-hover: #d1d9ff;
   --accent-light: #1b2548;
   --accent-border: #333b57;
-  --brand-color: #b8c6ff;
   --ats-matched: #86efac;
   --ats-missing: #fca5a5;
 

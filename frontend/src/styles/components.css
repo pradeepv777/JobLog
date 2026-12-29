@@ -103,24 +103,6 @@
   margin-top: 0.2rem;
 }
 
-.form-checkbox-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  cursor: pointer;
-  user-select: none;
-}
-
-.form-checkbox {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--primary);
-  border-radius: 4px;
-  cursor: pointer;
-}
-
 /* ==========================================================================
    2. BUTTONS & UI ELEMENTS
    ========================================================================== */
@@ -257,9 +239,9 @@
 }
 
 .badge-scheduled {
-  background-color: var(--status-applied-bg);
-  color: var(--status-applied-text);
-  border: 1px solid var(--status-applied-border);
+  background-color: var(--status-interview-bg);
+  color: var(--status-interview-text);
+  border: 1px solid var(--status-interview-border);
 }
 
 .badge-completed {
@@ -269,9 +251,9 @@
 }
 
 .badge-cancelled {
-  background-color: var(--bg-subtle);
-  color: var(--text-muted);
-  border: 1px solid var(--border-subtle);
+  background-color: var(--status-rejected-bg);
+  color: var(--status-rejected-text);
+  border: 1px solid var(--status-rejected-border);
 }
 
 /* ==========================================================================
@@ -318,17 +300,6 @@
   width: 32px;
   height: 32px;
   flex-shrink: 0;
-}
-
-.sidebar-brand-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background-color: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
 }
 
 .sidebar-brand-title {
@@ -497,26 +468,6 @@
   position: sticky;
   top: 0;
   z-index: 30;
-}
-
-.topbar-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.3rem 0.7rem;
-  border-radius: var(--radius-full);
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.topbar-status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: var(--accent);
 }
 
 .settings-menu-wrap {
@@ -767,13 +718,6 @@
 
 .table-search-input:focus {
   border-color: var(--border-focus);
-}
-
-.table-filters {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
 }
 
 .filter-select {
@@ -1608,37 +1552,6 @@
   .stats-grid .stat-card {
     border-right: none !important;
   }
-}
-
-.badge {
-  border-width: 1px !important;
-  box-shadow: none !important;
-  border-radius: 9999px !important;
-  font-weight: 600 !important;
-}
-
-.badge-applied {
-  background: var(--status-applied-bg) !important;
-  color: var(--status-applied-text) !important;
-  border-color: var(--status-applied-border) !important;
-}
-
-.badge-interview {
-  background: var(--status-interview-bg) !important;
-  color: var(--status-interview-text) !important;
-  border-color: var(--status-interview-border) !important;
-}
-
-.badge-offer {
-  background: var(--status-offer-bg) !important;
-  color: var(--status-offer-text) !important;
-  border-color: var(--status-offer-border) !important;
-}
-
-.badge-rejected {
-  background: var(--status-rejected-bg) !important;
-  color: var(--status-rejected-text) !important;
-  border-color: var(--status-rejected-border) !important;
 }
 
 /* Split Auth Screen (matches Figma Sign in / Create account) */
@@ -2827,23 +2740,4 @@
     flex-direction: column-reverse;
     align-items: stretch !important;
   }
-}
-
-/* Interview status badges (matches Figma Interviews) */
-.badge-scheduled {
-  background: var(--status-interview-bg) !important;
-  color: var(--status-interview-text) !important;
-  border-color: var(--status-interview-border) !important;
-}
-
-.badge-completed {
-  background: var(--status-offer-bg) !important;
-  color: var(--status-offer-text) !important;
-  border-color: var(--status-offer-border) !important;
-}
-
-.badge-cancelled {
-  background: var(--status-rejected-bg) !important;
-  color: var(--status-rejected-text) !important;
-  border-color: var(--status-rejected-border) !important;
 }
