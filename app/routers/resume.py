@@ -8,13 +8,12 @@ from fastapi.responses import FileResponse, Response
 from pypdf import PdfReader
 from sqlalchemy.orm import Session
 
-logger = logging.getLogger(__name__)
-
 from app.database import get_db
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, get_owned_application
 from app.models.user import User
-from app.models.application import Application
 from app.config import settings
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/resume",
@@ -108,7 +107,6 @@ def upload_resume(
     current_user.resume_path = filename
     current_user.resume_data = contents
     db.commit()
-    db.refresh(current_user)
     _delete_stored_file(old_path)
 
     return {
@@ -144,6 +142,24 @@ def get_resume(
     }
 
 
+def _serve_resume(resume_data, resume_path: str, display_name: str, inline: bool):
+    if resume_data is not None:
+        return _pdf_response(bytes(resume_data), display_name, inline)
+    abs_path = safe_path(resume_path)
+    if not os.path.exists(abs_path):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Resume file not found on server"
+        )
+    headers = {"Content-Disposition": f'inline; filename="{display_name}"'} if inline else None
+    return FileResponse(
+        path=abs_path,
+        media_type="application/pdf",
+        filename=None if inline else display_name,
+        headers=headers,
+    )
+
+
 @router.get("/download", summary="Download or preview master resume file")
 def download_resume(
     inline: bool = False,
@@ -154,54 +170,8 @@ def download_resume(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="No resume uploaded"
         )
-
     display_name = sanitize_pdf_filename(os.path.basename(current_user.resume_path))
-    if current_user.resume_data is not None:
-        return _pdf_response(bytes(current_user.resume_data), display_name, inline)
-
-    abs_path = safe_path(current_user.resume_path)
-    if not os.path.exists(abs_path):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Resume file not found on server"
-        )
-
-    if inline:
-        return FileResponse(
-            path=abs_path,
-            media_type="application/pdf",
-            headers={"Content-Disposition": f'inline; filename="{display_name}"'},
-        )
-
-    return FileResponse(
-        path=abs_path,
-        media_type="application/pdf",
-        filename=display_name
-    )
-
-
-def _get_owned_application(
-    application_id: int,
-    db: Session,
-    current_user: User,
-) -> Application:
-    """Fetch an application and verify ownership."""
-    application = (
-        db.query(Application)
-        .filter(Application.id == application_id)
-        .first()
-    )
-    if application is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Application not found"
-        )
-    if application.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized"
-        )
-    return application
+    return _serve_resume(current_user.resume_data, current_user.resume_path, display_name, inline)
 
 
 @router.post(
@@ -215,7 +185,7 @@ def upload_application_resume(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    application = _get_owned_application(application_id, db, current_user)
+    application = get_owned_application(application_id, db, current_user)
     contents = _read_pdf_upload(file)
 
     old_path = application.resume_path
@@ -226,7 +196,6 @@ def upload_application_resume(
     application.resume_path = rel_path
     application.resume_data = contents
     db.commit()
-    db.refresh(application)
     _delete_stored_file(old_path)
 
     return {
@@ -246,7 +215,7 @@ def download_application_resume(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    application = _get_owned_application(application_id, db, current_user)
+    application = get_owned_application(application_id, db, current_user)
 
     if not application.resume_path:
         raise HTTPException(
@@ -256,28 +225,7 @@ def download_application_resume(
 
     base_name = re.sub(r"^[0-9a-f]{8}_", "", os.path.basename(application.resume_path))
     display_name = sanitize_pdf_filename(base_name)
-    if application.resume_data is not None:
-        return _pdf_response(bytes(application.resume_data), display_name, inline)
-
-    abs_path = safe_path(application.resume_path)
-    if not os.path.exists(abs_path):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Resume file not found on server"
-        )
-
-    if inline:
-        return FileResponse(
-            path=abs_path,
-            media_type="application/pdf",
-            headers={"Content-Disposition": f'inline; filename="{display_name}"'},
-        )
-
-    return FileResponse(
-        path=abs_path,
-        media_type="application/pdf",
-        filename=display_name,
-    )
+    return _serve_resume(application.resume_data, application.resume_path, display_name, inline)
 
 
 @router.delete(
@@ -290,7 +238,7 @@ def delete_application_resume(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    application = _get_owned_application(application_id, db, current_user)
+    application = get_owned_application(application_id, db, current_user)
 
     if not application.resume_path:
         raise HTTPException(
@@ -322,36 +270,20 @@ _STOP_WORDS = {
 }
 
 
+_SYNONYM_GROUPS = (
+    ("js", "javascript"), ("ts", "typescript"), ("py", "python"),
+    ("k8s", "kubernetes"), ("postgres", "postgresql", "psql"),
+    ("mongo", "mongodb"), ("react", "reactjs", "react.js"),
+    ("node", "nodejs", "node.js"), ("vue", "vuejs", "vue.js"),
+    ("next", "nextjs", "next.js"), ("ci/cd", "cicd"),
+    ("rest", "restful"), ("ml", "machine learning"),
+    ("aws", "amazon web services"), ("gcp", "google cloud"),
+    ("tf", "terraform"),
+)
 _KEYWORD_SYNONYMS: dict[str, set[str]] = {
-    "js": {"javascript"},
-    "javascript": {"js"},
-    "ts": {"typescript"},
-    "typescript": {"ts"},
-    "py": {"python"},
-    "python": {"py"},
-    "k8s": {"kubernetes"},
-    "kubernetes": {"k8s"},
-    "postgres": {"postgresql", "psql"},
-    "postgresql": {"postgres", "psql"},
-    "mongo": {"mongodb"},
-    "mongodb": {"mongo"},
-    "react": {"reactjs", "react.js"},
-    "reactjs": {"react", "react.js"},
-    "node": {"nodejs", "node.js"},
-    "nodejs": {"node", "node.js"},
-    "vue": {"vuejs", "vue.js"},
-    "vuejs": {"vue", "vue.js"},
-    "next": {"nextjs", "next.js"},
-    "nextjs": {"next", "next.js"},
-    "ci/cd": {"cicd"},
-    "cicd": {"ci/cd"},
-    "rest": {"restful"},
-    "restful": {"rest"},
-    "ml": {"machine learning"},
-    "aws": {"amazon web services"},
-    "gcp": {"google cloud"},
-    "tf": {"terraform"},
-    "terraform": {"tf"},
+    term: set(group) - {term}
+    for group in _SYNONYM_GROUPS
+    for term in group
 }
 
 MAX_ATS_KEYWORDS = 60
@@ -359,14 +291,15 @@ MAX_ATS_KEYWORDS = 60
 
 def _extract_keywords(text: str) -> list[str]:
     tokens = re.findall(r"[a-zA-Z][a-zA-Z0-9+#.\-/]{1,}", text.lower())
-    seen: list[str] = []
+    seen: set[str] = set()
+    result: list[str] = []
     for tok in tokens:
         clean = tok.strip(".-/")
-        if len(clean) < 2 or clean in _STOP_WORDS:
+        if len(clean) < 2 or clean in _STOP_WORDS or clean in seen:
             continue
-        if clean not in seen:
-            seen.append(clean)
-    return seen
+        seen.add(clean)
+        result.append(clean)
+    return result
 
 
 def _keyword_matches(kw: str, resume_tokens: set[str], resume_text: str) -> bool:
@@ -409,7 +342,7 @@ def get_application_ats_match(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    application = _get_owned_application(application_id, db, current_user)
+    application = get_owned_application(application_id, db, current_user)
 
     if not application.resume_path:
         raise HTTPException(

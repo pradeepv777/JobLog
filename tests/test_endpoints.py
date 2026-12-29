@@ -1,7 +1,6 @@
 """Tests for interviews, resume security, auth edge cases, dashboard, and analytics."""
 
 import io
-import os
 from fastapi import HTTPException
 import pytest
 
@@ -389,6 +388,61 @@ def test_ats_synonym_matching():
     assert "postgresql" in res["matched_keywords"]
     assert "rust" in res["missing_keywords"]
     assert res["match_score"] == 75
+
+    rev = _compute_ats_match(
+        resume_text="Built services with JavaScript, Kubernetes, and PostgreSQL.",
+        job_description="Required js, k8s, and postgres.",
+    )
+    assert rev["match_score"] == 100
+
+
+def test_shared_ownership_helpers_enforce_404_and_403(client, auth_headers, auth_headers_b):
+    from app.auth.dependencies import get_owned_application, get_owned_interview
+    from app.database import get_db
+    from app.main import app as fastapi_app
+    from app.models.user import User
+
+    app_id = _create_app(client, auth_headers)
+    iv_resp = client.post(
+        "/interviews",
+        json={
+            "application_id": app_id,
+            "round": "Tech",
+            "date": "2026-12-30",
+            "time": "10:00:00",
+            "interviewer": "Sam",
+            "notes": "Focus on Python",
+            "result": "Scheduled",
+        },
+        headers=auth_headers,
+    )
+    assert iv_resp.status_code == 201
+    iv_id = iv_resp.json()["id"]
+
+    db_gen = fastapi_app.dependency_overrides[get_db]()
+    db = next(db_gen)
+    try:
+        owner = db.query(User).filter(User.email == "usera@example.com").first()
+        other = db.query(User).filter(User.email == "userb@example.com").first()
+        assert owner is not None and other is not None
+
+        assert get_owned_application(app_id, db, owner).id == app_id
+        with pytest.raises(HTTPException) as exc:
+            get_owned_application(app_id, db, other)
+        assert exc.value.status_code == 403
+        with pytest.raises(HTTPException) as exc:
+            get_owned_application(999999, db, owner)
+        assert exc.value.status_code == 404
+
+        assert get_owned_interview(iv_id, db, owner).id == iv_id
+        with pytest.raises(HTTPException) as exc:
+            get_owned_interview(iv_id, db, other)
+        assert exc.value.status_code == 403
+        with pytest.raises(HTTPException) as exc:
+            get_owned_interview(999999, db, owner)
+        assert exc.value.status_code == 404
+    finally:
+        db_gen.close()
 
 
 def test_cookie_auth_refresh_rotation_and_logout(client):

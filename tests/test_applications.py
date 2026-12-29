@@ -9,8 +9,7 @@ Tests:
   8. Authorization / ownership - User B cannot access, modify, or delete User A's data
 """
 
-import pytest
-from tests.conftest import SAMPLE_APPLICATION, create_user_and_login
+from tests.conftest import SAMPLE_APPLICATION
 
 
  
@@ -63,13 +62,9 @@ def test_get_applications_contains_created(client, auth_headers):
 # Test 6: Update application - change persists when re-fetched
  
 def test_update_application_persists(client, auth_headers):
-    # Create
     create_resp = client.post("/applications", json=SAMPLE_APPLICATION, headers=auth_headers)
     assert create_resp.status_code == 201
-
-    # Get the ID from the list (create returns message/company/salary, not id)
-    list_resp = client.get("/applications", headers=auth_headers)
-    app_id = list_resp.json()["items"][0]["id"]
+    app_id = create_resp.json()["id"]
 
     updated_payload = {
         "company": SAMPLE_APPLICATION["company"],
@@ -91,10 +86,7 @@ def test_update_application_persists(client, auth_headers):
 # Test 7: Delete application - gone after deletion
  
 def test_delete_application(client, auth_headers):
-    client.post("/applications", json=SAMPLE_APPLICATION, headers=auth_headers)
-
-    list_resp = client.get("/applications", headers=auth_headers)
-    app_id = list_resp.json()["items"][0]["id"]
+    app_id = client.post("/applications", json=SAMPLE_APPLICATION, headers=auth_headers).json()["id"]
 
     # Delete
     del_resp = client.delete(f"/applications/{app_id}", headers=auth_headers)
@@ -109,11 +101,7 @@ def test_delete_application(client, auth_headers):
 # Test 8: Authorization / Ownership - User B cannot touch User A's data
  
 def test_user_cannot_access_other_users_application(client, auth_headers, auth_headers_b):
-    # User A creates an application
-    client.post("/applications", json=SAMPLE_APPLICATION, headers=auth_headers)
-
-    list_resp = client.get("/applications", headers=auth_headers)
-    app_id = list_resp.json()["items"][0]["id"]
+    app_id = client.post("/applications", json=SAMPLE_APPLICATION, headers=auth_headers).json()["id"]
 
     update_payload = {
         "company": "Evil Corp",

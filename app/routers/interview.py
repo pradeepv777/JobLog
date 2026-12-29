@@ -1,8 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, get_owned_application, get_owned_interview
 from app.models.user import User
 from app import models
 from app.schemas import (
@@ -37,14 +37,7 @@ def get_all_interviews(
     )
     return [
         InterviewWithAppRead(
-            id=inv.id,
-            application_id=inv.application_id,
-            round=inv.round,
-            date=inv.date,
-            time=inv.time,
-            interviewer=inv.interviewer,
-            notes=inv.notes,
-            result=inv.result,
+            **InterviewRead.model_validate(inv).model_dump(),
             company=company,
             role=role,
         )
@@ -63,33 +56,8 @@ def create_interview(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    application = (
-        db.query(models.Application)
-        .filter(models.Application.id == interview.application_id)
-        .first()
-    )
-
-    if application is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Application not found"
-        )
-
-    if application.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized"
-        )
-
-    db_interview = models.Interview(
-        application_id=interview.application_id,
-        round=interview.round,
-        date=interview.date,
-        time=interview.time,
-        interviewer=interview.interviewer,
-        notes=interview.notes,
-        result=interview.result
-    )
+    get_owned_application(interview.application_id, db, current_user)
+    db_interview = models.Interview(**interview.model_dump())
 
     db.add(db_interview)
     db.commit()
@@ -109,24 +77,7 @@ def get_application_interviews(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    application = (
-        db.query(models.Application)
-        .filter(models.Application.id == application_id)
-        .first()
-    )
-
-    if application is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Application not found"
-        )
-
-    if application.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized"
-        )
-
+    application = get_owned_application(application_id, db, current_user, load_interviews=True)
     return application.interviews
 
 
@@ -142,30 +93,9 @@ def update_interview(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    interview = (
-        db.query(models.Interview)
-        .filter(models.Interview.id == interview_id)
-        .first()
-    )
-
-    if interview is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Interview not found"
-        )
-
-    if interview.application.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized"
-        )
-
-    interview.round = updated_interview.round
-    interview.date = updated_interview.date
-    interview.time = updated_interview.time
-    interview.interviewer = updated_interview.interviewer
-    interview.notes = updated_interview.notes
-    interview.result = updated_interview.result
+    interview = get_owned_interview(interview_id, db, current_user)
+    for field, value in updated_interview.model_dump().items():
+        setattr(interview, field, value)
 
     db.commit()
     db.refresh(interview)
@@ -183,23 +113,6 @@ def delete_interview(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    interview = (
-        db.query(models.Interview)
-        .filter(models.Interview.id == interview_id)
-        .first()
-    )
-
-    if interview is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Interview not found"
-        )
-
-    if interview.application.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized"
-        )
-
+    interview = get_owned_interview(interview_id, db, current_user)
     db.delete(interview)
     db.commit()

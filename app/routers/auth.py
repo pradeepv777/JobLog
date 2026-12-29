@@ -6,7 +6,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -15,7 +15,6 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
-from app import models
 from app.schemas import (
     UserCreate,
     UserRead,
@@ -57,27 +56,12 @@ def register(
     db: Session = Depends(get_db)
 ):
     email = user.email.strip().lower()
-    existing_user = (
-        db.query(models.User)
-        .filter(models.User.email == email)
-        .first()
-    )
-
-    if existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Registration failed. Please check your details."
-        )
-
-    hashed_pw = hash_password(user.password)
-
-    db_user = models.User(
+    db_user = User(
         name=user.name,
         email=email,
-        hashed_password=hashed_pw
+        hashed_password=hash_password(user.password),
     )
-
-    db.add(db_user)  #insert obj
+    db.add(db_user)
     try:
         db.commit()
     except IntegrityError:
@@ -86,8 +70,6 @@ def register(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Registration failed. Please check your details."
         )
-    db.refresh(db_user) # update db_user obj
-    # hash password, store login details, commit and return success message
     return RegisterResponse(message="User registered successfully")
 
 
@@ -303,6 +285,7 @@ def change_password(
 def forgot_password(
     request: Request,
     payload: ForgotPasswordRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
     generic = {"message": "If an account exists for that email, a reset link has been sent."}
@@ -328,7 +311,7 @@ def forgot_password(
     db.commit()
 
     reset_url = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={raw_token}"
-    _send_reset_email(user.email, reset_url)
+    background_tasks.add_task(_send_reset_email, user.email, reset_url)
     return generic
 
 
@@ -389,20 +372,14 @@ def delete_account(
     db: Session = Depends(get_db),
 ):
     apps = (
-        db.query(Application)
+        db.query(Application.id, Application.resume_path)
         .filter(Application.user_id == current_user.id)
         .all()
     )
-    app_ids = [app.id for app in apps]
-    file_paths = [current_user.resume_path, *(app.resume_path for app in apps)]
+    app_ids = [app_id for app_id, _ in apps]
+    file_paths = [current_user.resume_path, *(path for _, path in apps)]
 
     try:
-        db.query(RefreshToken).filter(
-            RefreshToken.user_id == current_user.id
-        ).delete(synchronize_session=False)
-        db.query(PasswordResetToken).filter(
-            PasswordResetToken.user_id == current_user.id
-        ).delete(synchronize_session=False)
         if app_ids:
             db.query(Interview).filter(Interview.application_id.in_(app_ids)).delete(
                 synchronize_session=False

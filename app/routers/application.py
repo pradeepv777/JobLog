@@ -1,11 +1,12 @@
 import math
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, get_owned_application
 from app.models.user import User
 from app.database import get_db
+from app.routers.resume import _delete_stored_file
 from app.schemas import (
     Application,
     ApplicationResponse,
@@ -36,18 +37,7 @@ def create_application(
     current_user: User = Depends(get_current_user)
 ):
 
-    db_application = models.Application(
-        company=application.company,
-        role=application.role,
-        salary=application.salary,
-        status=application.status,
-        job_description=application.job_description,
-        job_url=application.job_url,
-        location=application.location,
-        applied_date=application.applied_date,
-        notes=application.notes,
-        user_id=current_user.id
-    )
+    db_application = models.Application(**application.model_dump(), user_id=current_user.id)
 
     db.add(db_application)
     db.commit()
@@ -139,25 +129,7 @@ def get_application(
     current_user: User = Depends(get_current_user)
 ):
 
-    application = (
-        db.query(models.Application)
-        .filter(models.Application.id == application_id)
-        .first()
-    )
-
-    if application is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Application not found"
-        )
-    
-    if application.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not Authorized"
-        )
-
-    return application
+    return get_owned_application(application_id, db, current_user)
 
 
 
@@ -173,23 +145,7 @@ def update_application(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-
-    application = (
-        db.query(models.Application)
-        .filter(models.Application.id == application_id)
-        .first()
-    )
-
-    if application is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Application not found"
-        )
-    if application.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized"
-        )
+    application = get_owned_application(application_id, db, current_user)
 
     application.company = updated_application.company
     application.role = updated_application.role
@@ -216,29 +172,11 @@ def delete_application(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-
-    application = (
-        db.query(models.Application)
-        .filter(models.Application.id == application_id)
-        .first()
-    )
-
-    if application is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Application not found"
-        )
-    
-    if application.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized"
-        )
+    application = get_owned_application(application_id, db, current_user)
 
     old_resume_path = application.resume_path
     db.delete(application)
     db.commit()
 
     if old_resume_path:
-        from app.routers.resume import _delete_stored_file
         _delete_stored_file(old_resume_path)

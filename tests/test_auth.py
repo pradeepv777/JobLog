@@ -7,9 +7,6 @@ Tests:
   4. Duplicate email registration - verifies 400 rejection
 """
 
-import pytest
-
- 
 # Test 1: Successful registration
  
 def test_register_success(client):
